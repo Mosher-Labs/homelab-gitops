@@ -1,0 +1,25 @@
+---
+# Prometheus scrapes /metrics on 9464 through the lifttrace ServiceMonitor.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: lifttrace-allow-prometheus
+  namespace: lifttrace
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: lifttrace
+      app.kubernetes.io/instance: lifttrace
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - protocol: TCP
+          port: 9464
