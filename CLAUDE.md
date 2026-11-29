@@ -163,6 +163,14 @@ Each app directory contains:
   its own bearer token (`GARMIN_MCP_HTTP_TOKEN`, sealed). Garmin OAuth tokens
   live on the PVC from a one-time `garmin-mcp-auth`; no Garmin password in
   the cluster. `delete_activity` is disabled. See `apps/garmin-mcp/RUNBOOK.md`.
+  `plan_route` and `snap_shape` plan courses on real roads and trails through
+  Valhalla and write GPX to `/data/routes` for `upload_course`.
+- **Valhalla** (`bjw-s-labs/app-template` chart v5.3.0 /
+  `ghcr.io/valhalla/valhalla-scripted:3.9.2`): routing engine behind the
+  Garmin MCP route tools. Colorado OSM extract from Geofabrik plus elevation,
+  built by an init container onto a 20Gi local-path PVC on
+  battlestation-ubuntu. ClusterIP only, no Ingress or tunnel. See
+  `apps/valhalla/RUNBOOK.md`.
 - **Spotify MCP** (`bjw-s-labs/app-template` chart v5.3.0 /
   `ghcr.io/mosher-labs/spotify-mcp`): MCP server that lets Claude build
   workout playlists from Bennie's top and liked tracks, filtered by energy and
