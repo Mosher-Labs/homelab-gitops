@@ -255,8 +255,9 @@ Docs: <https://developers.strava.com/docs/webhooks/> and
      -F verify_token=<verify token>
    ```
 
-   It returns `{"id": N}`. The server looks the ID up on its own; to pin it,
-   add `STRAVA_SUBSCRIPTION_ID` to the sealed secret.
+   It returns `{"id": N}`. Set `STRAVA_SUBSCRIPTION_ID` to it in the `env`
+   block of `application.yaml` (it is not a secret; currently 390938). Unset,
+   the server looks it up once with the client secret in the query string.
 7. **Check it.** Save any activity, then ask Claude for `listening_status`
    and look at `strava_last_event`, or read the pod log for a `strava:` line.
 

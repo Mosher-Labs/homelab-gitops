@@ -64,11 +64,16 @@ spec:
                     # (apps/tempo-service). Its NetworkPolicy admits this
                     # namespace.
                     TEMPO_SERVICE_URL: http://tempo-service.tempo-service:8000
-                    # A Strava webhook triggers the listening log. Until the
-                    # Strava trigger is set up (RUNBOOK.md), poll hourly so
-                    # nothing falls off Spotify's 50-play limit. Set "0" once
-                    # webhook events arrive.
-                    SPOTIFY_MCP_POLL_SECONDS: "3600"
+                    # A Strava webhook triggers the listening log, so the
+                    # hourly safety-net poll is off. Webhook events logged
+                    # workouts on 2026-11-25, 11-26 and 11-28. Set "3600" if
+                    # listening_status shows possible_gap (RUNBOOK.md).
+                    SPOTIFY_MCP_POLL_SECONDS: "0"
+                    # Pinned so the server never looks it up. That lookup
+                    # sends the client secret in a query string, which httpx
+                    # logged at INFO until spotify-mcp's redaction filter.
+                    # Not a secret.
+                    STRAVA_SUBSCRIPTION_ID: "390938"
                     # Append a one-line music summary (🎧 ...) to each
                     # webhook-logged Strava activity's description. Needs
                     # activity:write from spotify-mcp-strava-auth.
