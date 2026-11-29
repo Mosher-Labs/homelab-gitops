@@ -1,0 +1,25 @@
+---
+# Valhalla is internal only: a ClusterIP Service, no Ingress, no tunnel.
+# Only the Garmin MCP pod calls it (plan_route and snap_shape), so ingress
+# is limited to that namespace on the API port. Egress stays open because
+# the tile build downloads the Colorado extract and the elevation tiles.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valhalla-allow-garmin-mcp
+  namespace: valhalla
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: valhalla
+      app.kubernetes.io/instance: valhalla
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: garmin-mcp
+      ports:
+        - protocol: TCP
+          port: 8002

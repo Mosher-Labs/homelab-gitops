@@ -122,6 +122,24 @@ delete `/tmp/garmin-mcp-token`.
    crane digest ghcr.io/benniemosher/garmin-mcp:mosher-labs-<short sha>
    ```
 
+## Route planning
+
+`plan_route` and `snap_shape` (fork-only, in `src/garmin_mcp/routing.py`)
+plan courses on real roads and trails through `apps/valhalla`. They write a
+GPX file to `/data/routes` (newest 50 kept) and return its `gpx_path`, which
+`upload_course` takes as is.
+
+- `plan_route`: waypoints in order, optional `out_and_back`, and with it an
+  optional `target_distance_mi` that turns around at half the distance.
+- `snap_shape`: map-matches a drawn outline (GPS art) with Valhalla's
+  `map_snap`, removes short dead-end spurs, and lists
+  `off_network_stretches` where no road or path follows the drawing.
+
+Distances are measured along the route geometry, not from GPS. Bennie's
+watch reads about 3% long, so a 3.00 mi course shows about 3.09 mi on it.
+
+`VALHALLA_URL` and `GARMIN_ROUTES_DIR` are set in `application.yaml`.
+
 ## Troubleshooting
 
 ### Pod not Ready

@@ -38,7 +38,7 @@ spec:
                     # upstream main at a2ca5fc plus that workflow and X-API-Key
                     # auth (claude.ai reserves the Authorization header).
                     repository: ghcr.io/benniemosher/garmin-mcp
-                    tag: mosher-labs-930ce0f@sha256:9462813fde684a347280d604ee942f28543966a53dd199292fdfcb31e2495e04
+                    tag: mosher-labs-f2eab92@sha256:222fa9e5ba6077bcce2d421f8f0162a5d44820fce91f29352971e25f4afd208a
                   env:
                     TZ: America/Denver
                     GARMIN_MCP_TRANSPORT: streamable-http
@@ -60,6 +60,12 @@ spec:
                     # A recorded activity has no undo in Garmin Connect, and
                     # planning never needs to delete one.
                     GARMIN_DISABLED_TOOLS: delete_activity
+                    # plan_route and snap_shape call the in-cluster Valhalla
+                    # (apps/valhalla) and write GPX files here for
+                    # upload_course to read.
+                    # yamllint disable-line rule:line-length
+                    VALHALLA_URL: http://valhalla.valhalla.svc.cluster.local:8002
+                    GARMIN_ROUTES_DIR: /data/routes
                   envFrom:
                     - secretRef:
                         # GARMIN_MCP_HTTP_TOKEN: the bearer token every /mcp

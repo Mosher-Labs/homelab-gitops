@@ -1,0 +1,150 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: valhalla
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    # Namespace and the NetworkPolicy that lets only garmin-mcp in.
+    - repoURL: https://github.com/Mosher-Labs/homelab-gitops.git
+      targetRevision: main
+      path: apps/valhalla/manifests
+
+    # bjw-s app-template: Valhalla has no maintained Helm chart, same
+    # reasoning as apps/garmin-mcp.
+    - repoURL: ghcr.io/bjw-s-labs/helm
+      chart: app-template
+      targetRevision: 5.3.0
+      helm:
+        releaseName: valhalla
+        valuesObject:
+          defaultPodOptions:
+            # battlestation has the RAM for the tile build and the disk for
+            # the tiles. The local-path volume pins the pod there anyway
+            # once it is first bound.
+            nodeSelector:
+              kubernetes.io/hostname: battlestation-ubuntu
+            securityContext:
+              runAsNonRoot: true
+              runAsUser: 1000
+              runAsGroup: 1000
+              fsGroup: 1000
+              seccompProfile:
+                type: RuntimeDefault
+
+          controllers:
+            valhalla:
+              type: deployment
+              # One ReadWriteOnce tile volume, so never two pods at once.
+              strategy: Recreate
+
+              # The build runs as an init container, so a slow first build
+              # is never cut short by a probe. Colorado took about 3 minutes
+              # on 2026-11-28 (download, tiles, elevation). On later starts
+              # it finds the tiles and exits in seconds. RUNBOOK.md covers
+              # refreshing the OSM data.
+              initContainers:
+                build:
+                  image: &image
+                    repository: ghcr.io/valhalla/valhalla-scripted
+                    tag: 3.9.2@sha256:b523b803483d1b0e5f3cd506e8b55b010d0477e614a152c1f833c4451ede8228
+                  args: ["build_tiles"]
+                  env: &env
+                    # yamllint disable-line rule:line-length
+                    tile_urls: https://download.geofabrik.de/north-america/us/colorado-latest.osm.pbf
+                    # Elevation gives plan_route its climb numbers.
+                    build_elevation: "True"
+                    build_admins: "True"
+                    build_time_zones: "True"
+                    # Reuse built tiles on restart instead of rebuilding.
+                    use_tiles_ignore_pbf: "True"
+                    force_rebuild: "False"
+                    server_threads: "4"
+                    serve_tiles: "False"
+                  securityContext: &containerSecurity
+                    allowPrivilegeEscalation: false
+                    capabilities:
+                      drop: ["ALL"]
+                  resources:
+                    requests:
+                      cpu: 500m
+                      memory: 1Gi
+                    limits:
+                      cpu: "4"
+                      memory: 8Gi
+
+              containers:
+                app:
+                  image: *image
+                  args: ["build_tiles"]
+                  env:
+                    <<: *env
+                    serve_tiles: "True"
+                  securityContext: *containerSecurity
+                  probes:
+                    liveness:
+                      enabled: true
+                      custom: true
+                      spec:
+                        httpGet:
+                          path: /status
+                          port: 8002
+                        initialDelaySeconds: 30
+                        periodSeconds: 30
+                    readiness:
+                      enabled: true
+                      custom: true
+                      spec:
+                        httpGet:
+                          path: /status
+                          port: 8002
+                        initialDelaySeconds: 10
+                        periodSeconds: 10
+                  resources:
+                    requests:
+                      cpu: 100m
+                      memory: 512Mi
+                    limits:
+                      cpu: "2"
+                      memory: 2Gi
+
+          # ClusterIP only. No Ingress and no tunnel; see
+          # manifests/networkpolicy.yaml.
+          service:
+            app:
+              controller: valhalla
+              type: ClusterIP
+              ports:
+                http:
+                  port: 8002
+
+          persistence:
+            # PBF, routing tiles and tarball, admin and timezone DBs, and
+            # elevation tiles. About 2.8 GB for Colorado on 2026-11-28.
+            tiles:
+              type: persistentVolumeClaim
+              accessMode: ReadWriteOnce
+              size: 20Gi
+              globalMounts:
+                - path: /custom_files
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: valhalla
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
