@@ -206,8 +206,8 @@ Docs: <https://developers.strava.com/docs/webhooks/> and
 
 1. **Create the Strava API app** at <https://www.strava.com/settings/api>.
    Set "Authorization Callback Domain" to `localhost`. Save the Client ID and
-   Client Secret in 1Password ("Mosher Home" vault, item "Strava API
-   spotify-mcp"), with a verify token from `openssl rand -hex 16`.
+   Client Secret in 1Password ("Mosher Home" vault, item "Strava API",
+   field `client_secret`), with a verify token from `openssl rand -hex 16`.
 2. **Seal the Strava secret.** The pod treats it as optional, so it starts
    without it.
 
@@ -217,7 +217,7 @@ Docs: <https://developers.strava.com/docs/webhooks/> and
      --from-literal=STRAVA_CLIENT_ID=<client id> \
      --from-file=STRAVA_CLIENT_SECRET=/dev/stdin \
      --from-literal=STRAVA_WEBHOOK_VERIFY_TOKEN=<verify token> \
-     --dry-run=client -o yaml <<< "$(op read 'op://<vault>/<item>/client secret')" |
+     --dry-run=client -o yaml <<< "$(op read 'op://Mosher Home/Strava API/client_secret')" |
    kubeseal --controller-namespace kube-system \
      --controller-name sealed-secrets-controller --format yaml \
      > apps/spotify-mcp/manifests/spotify-mcp-strava-sealed-secret.yaml
@@ -250,7 +250,7 @@ Docs: <https://developers.strava.com/docs/webhooks/> and
    ```bash
    curl -X POST https://www.strava.com/api/v3/push_subscriptions \
      -F client_id=<client id> \
-     -F client_secret="$(op read 'op://<vault>/<item>/client secret')" \
+     -F client_secret="$(op read 'op://Mosher Home/Strava API/client_secret')" \
      -F callback_url=https://spotify.benniemosher.dev/strava/webhook \
      -F verify_token=<verify token>
    ```
@@ -269,6 +269,23 @@ curl -G https://www.strava.com/api/v3/push_subscriptions \
 curl -X DELETE \
   "https://www.strava.com/api/v3/push_subscriptions/<id>?client_id=<client id>&client_secret=<secret>"
 ```
+
+## Rotating the Strava client secret
+
+1. Regenerate the Client Secret at <https://www.strava.com/settings/api> and
+   save it to `client_secret` on the "Strava API" item. Strava calls from the
+   pod fail from now until step 3.
+2. Reseal with the command in "Strava trigger" step 2. Take the client ID and
+   verify token from the live secret
+   (`kubectl get secret -n spotify-mcp spotify-mcp-strava -o yaml`), so only
+   the client secret changes. On a machine without the 1Password app, run
+   `op read` on the Mac and pipe it over SSH to the command's stdin.
+3. Merge, then `kubectl rollout restart -n spotify-mcp deploy/spotify-mcp`,
+   since the pod reads the secret as environment variables.
+4. Check the pod log for a 200 on `www.strava.com/oauth/token` at the next
+   activity, or save one to test.
+
+Last rotated 2026-11-29, after the secret was logged (Mosher-Labs/spotify-mcp#9).
 
 ## Rotating the MCP token
 
