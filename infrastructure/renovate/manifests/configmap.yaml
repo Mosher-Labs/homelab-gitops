@@ -18,6 +18,7 @@ data:
       "platform": "github",
       "gitAuthor": "eikthyrnirbot[bot] <245716739+eikthyrnirbot[bot]@users.noreply.github.com>",
       "autodiscover": true,
+      "forkProcessing": "enabled",
       "repositoryCache": "enabled",
       "prConcurrentLimit": 0,
       "prHourlyLimit": 0,
@@ -31,7 +32,7 @@ data:
       "commitMessageExtra": "to {{newValue}}",
       "commitMessageTopic": "{{depName}}",
       "automerge": false,
-      "platformAutomerge": true,
+      "platformAutomerge": false,
       "rebaseWhen": "auto",
       "rangeStrategy": "pin",
       "labels": [
@@ -73,12 +74,6 @@ data:
           "groupName": "npm major updates"
         },
         {
-          "description": "Automerge minor/patch updates",
-          "matchUpdateTypes": ["minor", "patch"],
-          "automerge": true,
-          "automergeType": "pr"
-        },
-        {
           "description": "Helm charts - group by application",
           "matchDatasources": [
             "helm"
@@ -87,8 +82,7 @@ data:
             "minor",
             "patch"
           ],
-          "groupName": "helm charts",
-          "automerge": false
+          "groupName": "helm charts"
         },
         {
           "description": "Helm charts - major updates separate",
@@ -108,9 +102,7 @@ data:
           "description": "GitHub Actions - group and automerge non-major",
           "matchManagers": ["github-actions"],
           "matchUpdateTypes": ["minor", "patch"],
-          "groupName": "github-actions non-major",
-          "automerge": true,
-          "automergeType": "pr"
+          "groupName": "github-actions non-major"
         },
         {
           "description": "GitHub Actions - group major updates",
@@ -123,8 +115,7 @@ data:
           "matchDatasources": [
             "docker"
           ],
-          "groupName": "docker images",
-          "automerge": false
+          "groupName": "docker images"
         },
         {
           "description": "Reusable Terraform modules keep version ranges (>=, ~>) in versions.tf so consumers can resolve them; replace the bound instead of pinning it to an exact version",
@@ -143,20 +134,6 @@ data:
             "patch"
           ],
           "groupName": "pre-commit hooks"
-        },
-        {
-          "description": "Critical security updates",
-          "matchUpdateTypes": [
-            "patch"
-          ],
-          "matchCurrentVersion": "!/^0/",
-          "automerge": true,
-          "automergeType": "pr",
-          "labels": [
-            "dependencies",
-            "security",
-            "automerge"
-          ]
         },
         {
           "description": "Ruby gems - group non-security updates",
@@ -186,8 +163,20 @@ data:
           "pinDigests": true
         },
         {
-          "description": "Pinning to a digest or SHA changes nothing that runs, so merge it automatically. Keep last: later rules win, and the docker/helm rules set automerge false",
-          "matchUpdateTypes": ["pin", "pinDigest"],
+          "description": "checkov has thousands of tags and the github-tags lookup returns no-result, so its rev was never pinned or updated. git-tags reads them with git ls-remote and can pin the commit SHA",
+          "matchPackageNames": ["bridgecrewio/checkov"],
+          "matchDepTypes": ["pre-commit"],
+          "overrideDatasource": "git-tags",
+          "overridePackageName": "https://github.com/bridgecrewio/checkov"
+        },
+        {
+          "description": "Wait 3 days after a minor or patch release before opening the PR, so a broken release is usually pulled or fixed first. Digests have no reliable release timestamp, and the default timestamp-required behaviour would hold them forever, so they are left out. Security PRs skip the wait: the vulnerabilityAlerts default sets minimumReleaseAge to null",
+          "matchUpdateTypes": ["minor", "patch"],
+          "minimumReleaseAge": "3 days"
+        },
+        {
+          "description": "Merge non-major updates on their own once every status check on the branch passes. platformAutomerge is off so Renovate does the merge itself and checks all statuses; GitHub auto-merge only waits for required checks, and many repos have none. Majors still wait for review. Keep last so it overrides the grouping rules above",
+          "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
           "automerge": true,
           "automergeType": "pr"
         }
@@ -229,6 +218,17 @@ data:
             "entry:\\s+(?<depName>[^\\s:@]+):(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
           ],
           "datasourceTemplate": "docker"
+        },
+        {
+          "customType": "regex",
+          "description": "Terraform test matrices in workflows, e.g. terraform-versions: '[\"1.16.5\", \"1.17.2\"]' (or as a workflow_call input default). Only the last entry is tracked: it is the newest version tested, and the earlier ones are the oldest a module's required_version allows, which should only move by hand",
+          "managerFilePatterns": ["/(^|/)\\.github/workflows/.+\\.ya?ml$/"],
+          "matchStrings": [
+            "terraform[-_]versions:\\s*(?:\\n\\s*default:\\s*)?'\\[(?:\"[^\"]+\",\\s*)*\"(?<currentValue>\\d+\\.\\d+\\.\\d+)\"\\]'"
+          ],
+          "depNameTemplate": "hashicorp/terraform",
+          "datasourceTemplate": "github-releases",
+          "extractVersionTemplate": "^v(?<version>.+)$"
         },
         {
           "customType": "regex",
