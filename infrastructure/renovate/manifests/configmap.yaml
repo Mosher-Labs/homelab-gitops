@@ -208,6 +208,11 @@ data:
           "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
           "automerge": true,
           "automergeType": "pr"
+        },
+        {
+          "description": "benniemosher/lifttrace is a fork of TraceApps/lifttrace, whose dev branch we deploy. Updates there are validated in a fork PR and then offered upstream as a PR against TraceApps' dev, so nothing merges on its own. Must come after the automerge rule above to override it",
+          "matchRepositories": ["benniemosher/lifttrace"],
+          "automerge": false
         }
       ],
       "customManagers": [
