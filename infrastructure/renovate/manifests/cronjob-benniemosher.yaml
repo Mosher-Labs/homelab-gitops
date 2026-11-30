@@ -11,7 +11,7 @@ metadata:
     org: benniemosher
 spec:
   # Stagger schedule to avoid running simultaneously
-  schedule: "15 3 * * *"
+  schedule: "20 */2 * * *"
   suspend: false
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3

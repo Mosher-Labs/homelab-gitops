@@ -25,8 +25,11 @@ It applies to every repo the three CronJobs discover.
 
 ### Key Settings
 
-- **Schedule:** One run a day per owner (Mosher-Labs 02:00, benniemosher
-  03:15, and benniemosher-dev 04:00 UTC)
+- **Schedule:** Every 2 hours per owner (Mosher-Labs at :00, benniemosher
+  at :20, and benniemosher-dev at :40 past even hours, UTC). Renovate merges
+  at most one PR per repo per run, so a backlog needs several runs to clear.
+- **Grouping:** Patches, pins, and digests for a repo come as one PR. Minors
+  and majors stay separate.
 - **Timezone:** America/Denver
 - **Auto-merge:** Minor, patch, digest, and pin updates merge on their own
   once every status check on the branch passes. Majors wait for review.

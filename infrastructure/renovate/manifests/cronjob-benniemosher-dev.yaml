@@ -10,7 +10,7 @@ metadata:
     app: renovate
     org: benniemosher-dev
 spec:
-  schedule: "0 4 * * *"
+  schedule: "40 */2 * * *"
   suspend: false
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
