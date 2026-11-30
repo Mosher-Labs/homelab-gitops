@@ -46,6 +46,31 @@ A PR merged this way lands on the next run after its checks pass, which is
 usually the next day. A failing check blocks the merge and leaves the PR open
 for review.
 
+### Which repos it covers
+
+A CronJob only scans repos that have the `renovate` topic. Add the topic to
+onboard a repo: `gh repo edit OWNER/REPO --add-topic renovate`.
+`forkProcessing` is on, so forks with the topic are scanned too.
+
+### Pinning
+
+Every reference that can point at an immutable digest does:
+
+- GitHub Actions and reusable workflows: commit SHA
+  (`helpers:pinGitHubActionDigests`)
+- Container images: `@sha256` digest (`docker:pinDigests`)
+- pre-commit hooks: commit SHA, written as `rev: <sha>  # frozen: vX.Y.Z`.
+  checkov uses the `git-tags` datasource, because the `github-tags` lookup
+  fails on its tag count.
+
+Helm charts from HTTP repos have no digest to pin. Terraform providers are
+pinned by the hashes in `.terraform.lock.hcl`.
+
+Terraform test matrices in workflows (`terraform-versions: '["1.16.5",
+"1.17.2"]'`) track only the last entry. That entry is the newest version
+tested. The earlier entries are the oldest version a module's
+`required_version` allows, and change by hand.
+
 ### Package Rules
 
 1. **Helm Charts:**
