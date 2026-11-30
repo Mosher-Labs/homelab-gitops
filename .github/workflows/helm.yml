@@ -50,7 +50,7 @@ env:
 jobs:
   render:
     name: render
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     outputs:
       smoke: ${{ steps.select.outputs.smoke }}
@@ -140,7 +140,7 @@ jobs:
     name: smoke (${{ matrix.app }})
     needs: render
     if: needs.render.outputs.smoke != '[]'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -223,7 +223,7 @@ jobs:
     name: helm
     needs: [render, smoke]
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - name: Check job results
