@@ -1,6 +1,11 @@
 ---
 extends: default
 
+# Byte-for-byte copies of files Home Assistant writes itself. Reformatting
+# them would make apps/home-assistant/scripts/config-diff.sh always differ.
+ignore:
+  - apps/home-assistant/config/
+
 rules:
   line-length:
     # A digest-pinned value (image: repo:tag@sha256:<64 hex>) can't be wrapped.

@@ -132,6 +132,64 @@ Installed now:
 To add another, add a `_VERSION` and `_COMMIT` env pair under a
 `# renovate:` comment and one more `install` line.
 
+## YAML config (config/)
+
+`config/` holds copies of the YAML files Home Assistant reads from `/config`:
+`configuration.yaml` and the files it includes (`automations.yaml`,
+`scripts.yaml`, `scenes.yaml`). Git is the record. Home Assistant does not
+read these copies, and ArgoCD does not deploy them. Nothing in them is
+secret. Anything secret goes in `/config/secrets.yaml` on the volume, which
+stays out of git, and the copy refers to it with `!secret <name>`.
+
+The copies are byte-for-byte what Home Assistant wrote, so they are excluded
+from yamllint and check-yaml. Do not reformat them.
+
+After changing config in the UI (an automation, say) or by hand, check what
+changed and copy it into git:
+
+```bash
+apps/home-assistant/scripts/config-diff.sh   # read-only, exits 1 on a difference
+kubectl -n home-assistant exec deploy/home-assistant -c app -- \
+  cat /config/automations.yaml > apps/home-assistant/config/automations.yaml
+```
+
+To restore a file after a rebuild, copy it back and check it:
+
+```bash
+kubectl -n home-assistant exec -i deploy/home-assistant -c app -- \
+  sh -c 'cat > /config/configuration.yaml' < apps/home-assistant/config/configuration.yaml
+kubectl -n home-assistant exec deploy/home-assistant -c app -- \
+  hass --script check_config -c /config
+```
+
+Then restart from Settings > System > Restart. On a fresh volume the
+`trust-proxies` init container writes a default `configuration.yaml` that has
+no login lockout, so restore the git copy afterwards.
+
+### Login lockout (http:)
+
+Since 2026-11-27 the `http:` block has `ip_ban_enabled: true` and
+`login_attempts_threshold: 5`. After 5 failed logins from one address, Home
+Assistant bans it and writes it to `/config/ip_bans.yaml`. Because
+`use_x_forwarded_for` trusts cloudflared and Traefik, the ban applies to the
+real client address, not the proxy. MFA (TOTP) is on as well.
+
+To unban an address, delete its entry from `/config/ip_bans.yaml` and
+restart Home Assistant. `ip_bans.yaml` is not in git.
+
+### Basement lights at night
+
+`automation.basement_lights_still_on_at_night` (id `basement_lights_night`
+in `automations.yaml`). At 22:00, if the Bar, Basement, Basement Media,
+Office or Stair lights are on, it sends a time-sensitive push to Bennie's
+phone with a "Turn off" button. The button works for 4 hours. The automation
+never turns the lights off by itself, because nothing downstairs detects
+people. A presence sensor in the basement would let it turn them off after a
+quiet period instead.
+
+The Kasa app's own off-at-night schedule on those switches was deleted on
+2026-11-27, so this automation is the only one.
+
 ## Rooms and names (layout.yaml)
 
 `layout/layout.yaml` holds the floors, the areas, and each device's name and

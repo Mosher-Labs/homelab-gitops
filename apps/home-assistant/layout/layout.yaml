@@ -40,6 +40,12 @@ areas:
     floor: Top Floor
 devices:
   - match:
+      - androidtv_remote:dc:e5:5b:57:fe:b6
+      - mac:dc:e5:5b:57:fe:b6
+    model: Chromecast
+    name: Abbie's Room TV Remote
+    area: Abbie's Room
+  - match:
       - cast:528da0827e1b27a6c5a8b83ba0ef00a3
     model: Chromecast
     default_name: Abbie’s Room TV
@@ -146,10 +152,21 @@ devices:
     name: Living Room TV Remote
     area: Living Room
   - match:
+      - androidtv_remote:dc:e5:5b:c4:c1:2e
+      - mac:dc:e5:5b:c4:c1:2e
+    model: Chromecast
+    name: Maisie's Room TV Remote
+    area: Maisie's Room
+  - match:
       - cast:9b1555aa55abe2ce7f11f4b8318d06c6
     model: Chromecast
     default_name: Maisie’s Room TV
     area: Maisie's Room
+  - match:
+      - homekit_controller:accessory-id:C7:72:AD:7D:98:C6:aid:4297944865
+    model: EBERS41
+    name: Master Bedroom Sensor
+    area: Master Bedroom
   - match:
       - cast:06a9627746354fac06e8b16c5a8da463
     model: Chromecast
@@ -161,10 +178,26 @@ devices:
     name: Master Bedroom TV (Vizio apps)
     area: Master Bedroom
   - match:
+      - androidtv_remote:1c:53:f9:5a:cc:eb
+      - mac:1c:53:f9:5a:cc:eb
+    model: Chromecast
+    name: Master Bedroom TV Remote
+    area: Master Bedroom
+  - match:
       - cast:c4ac4c26789a4c6a18c2281056d852a5
     model: Google Home Mini
     default_name: Master Bedroom speaker
     area: Master Bedroom
+  - match:
+      - simple_wyze_vac:Mr. Clean
+    model: JA_RO2
+    default_name: Mr. Clean
+    area: Living Room
+  - match:
+      - simple_wyze_vac:Mr. Clean_battery
+    model: null
+    name: Mr. Clean Battery
+    area: Living Room
   - match:
       - mac:60:32:b1:49:66:a8
       - tplink:60:32:B1:49:66:A8
@@ -243,6 +276,11 @@ devices:
     default_name: Stair Lights
     area: Stairs
   - match:
+      - homekit_controller:accessory-id:C7:72:AD:7D:98:C6:aid:1
+    model: EB-STATE5
+    default_name: Thermostat
+    area: Hallway
+  - match:
       - mac:5c:47:5e:fc:27:0e
       - ring:5c475efc270e
     model: Chime Pro
@@ -306,6 +344,12 @@ entities:
   - platform: tplink
     unique_id: 5C:A6:E6:D3:F4:E7_cloud_connection
     entity_id: binary_sensor.hallway_lights_cloud_connection
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_56
+    entity_id: binary_sensor.hallway_thermostat_motion
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_57
+    entity_id: binary_sensor.hallway_thermostat_occupancy
   - platform: tplink
     unique_id: 803B275CB1D01C0460742D3F7E390A0E23D03672_cloud_connection
     entity_id: binary_sensor.kitchen_kitchen_sink_light_cloud_connection
@@ -324,6 +368,14 @@ entities:
   - platform: smartthings
     unique_id: 9e58dc39-c6c6-3475-7b0f-cb345eb387e0_cooler_contactSensor_contact_contact
     entity_id: binary_sensor.kitchen_refrigerator_fridge_door
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_4297944865_56
+    entity_id: binary_sensor.master_bedroom_master_bedroom_motion
+    name: Motion
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_4297944865_57
+    entity_id: binary_sensor.master_bedroom_master_bedroom_occupancy
+    name: Occupancy
   - platform: tplink
     unique_id: 60:32:B1:49:66:A8_cloud_connection
     entity_id: binary_sensor.office_lights_cloud_connection
@@ -357,12 +409,21 @@ entities:
   - platform: tplink
     unique_id: 5C:A6:E6:D3:F4:E7_reboot
     entity_id: button.hallway_lights_restart
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_16_48
+    entity_id: button.hallway_thermostat_clear_hold
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_1_6
+    entity_id: button.hallway_thermostat_identify
   - platform: smartthings
     unique_id: 9e58dc39-c6c6-3475-7b0f-cb345eb387e0_main_custom.waterFilter_resetWaterFilter
     entity_id: button.kitchen_refrigerator_reset_water_filter
   - platform: tplink
     unique_id: 803B275CB1D01C0460742D3F7E390A0E23D03672_reboot
     entity_id: button.kitchen_sink_light_restart
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_4297944865_1_6
+    entity_id: button.master_bedroom_master_bedroom_identify
   - platform: tplink
     unique_id: 60:32:B1:49:66:A8_reboot
     entity_id: button.office_lights_restart
@@ -420,6 +481,9 @@ entities:
   - platform: ring
     unique_id: 93311712-last_recording
     entity_id: camera.garage_last_recording
+  - platform: simple_wyze_vac
+    unique_id: swv_Mr. Clean_camera
+    entity_id: camera.living_room_mr_clean_camera
   - platform: ring
     unique_id: 241416830-last_recording
     entity_id: camera.side_yard_north_last_recording
@@ -432,6 +496,9 @@ entities:
   - platform: ring
     unique_id: 93314786-live_view
     entity_id: camera.side_yard_south_live_view
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_16
+    entity_id: climate.hallway_thermostat
   - platform: mobile_app
     unique_id: FA5FD8CA-959C-4E5B-A724-253DE46E3DDD
     entity_id: device_tracker.bamsphone
@@ -477,6 +544,9 @@ entities:
   - platform: cast
     unique_id: 528da082-7e1b-27a6-c5a8-b83ba0ef00a3
     entity_id: media_player.abbies_room_tv
+  - platform: androidtv_remote
+    unique_id: dc:e5:5b:57:fe:b6
+    entity_id: media_player.abbies_room_tv_remote
   - platform: cast
     unique_id: b8512ae9-cdd5-43ff-901f-b77ffc3dc3a0
     entity_id: media_player.backyard_speaker
@@ -498,12 +568,18 @@ entities:
   - platform: cast
     unique_id: 9b1555aa-55ab-e2ce-7f11-f4b8318d06c6
     entity_id: media_player.maisies_room_tv
+  - platform: androidtv_remote
+    unique_id: dc:e5:5b:c4:c1:2e
+    entity_id: media_player.maisies_room_tv_remote
   - platform: cast
     unique_id: c4ac4c26-789a-4c6a-18c2-281056d852a5
     entity_id: media_player.master_bedroom_speaker
   - platform: cast
     unique_id: 06a96277-4635-4fac-06e8-b16c5a8da463
     entity_id: media_player.master_bedroom_tv
+  - platform: androidtv_remote
+    unique_id: 1c:53:f9:5a:cc:eb
+    entity_id: media_player.master_bedroom_tv_remote
   - platform: cast
     unique_id: 3dcf1e47-a482-8923-892c-4996b0c583d2
     entity_id: media_player.primary_bedroom
@@ -568,11 +644,26 @@ entities:
     unique_id: CB:FE:DB:B8:A5:F9_9_144_149
     entity_id: number.zone_8_duration
   - platform: androidtv_remote
+    unique_id: dc:e5:5b:57:fe:b6
+    entity_id: remote.abbies_room_tv
+  - platform: androidtv_remote
     unique_id: dc:e5:5b:64:0f:53
     entity_id: remote.living_room_tv
+  - platform: androidtv_remote
+    unique_id: dc:e5:5b:c4:c1:2e
+    entity_id: remote.maisies_room_tv
+  - platform: androidtv_remote
+    unique_id: 1c:53:f9:5a:cc:eb
+    entity_id: remote.master_bedroom_tv
   - platform: tplink
     unique_id: 803B7E1977A071D0997532397D659BBC229E1C4D_light_preset
     entity_id: select.girls_bathroom_girls_bathroom_light_light_preset
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_16_33
+    entity_id: select.hallway_thermostat_current_mode
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_16_21
+    entity_id: select.hallway_thermostat_temperature_display_units
   - platform: ring
     unique_id: 93315925-battery
     entity_id: sensor.backyard_backyard_battery
@@ -756,6 +847,12 @@ entities:
   - platform: tplink
     unique_id: 5C:A6:E6:D3:F4:E7_rssi
     entity_id: sensor.hallway_lights_signal_strength
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_16_24
+    entity_id: sensor.hallway_thermostat_current_humidity
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_16_19
+    entity_id: sensor.hallway_thermostat_current_temperature
   - platform: tplink
     unique_id: 803B275CB1D01C0460742D3F7E390A0E23D03672_auto_off_at
     entity_id: sensor.kitchen_kitchen_sink_light_auto_off_at
@@ -798,6 +895,17 @@ entities:
   - platform: tplink
     unique_id: 803B275CB1D01C0460742D3F7E390A0E23D03672_ssid
     entity_id: sensor.kitchen_sink_light_ssid
+  - platform: simple_wyze_vac
+    unique_id: Mr. Clean_battery
+    entity_id: sensor.living_room_mr_clean_battery
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_4297944865_192
+    entity_id: sensor.master_bedroom_master_bedroom_battery
+    name: Battery
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_4297944865_208
+    entity_id: sensor.master_bedroom_master_bedroom_temperature
+    name: Temperature
   - platform: tplink
     unique_id: 60:32:B1:49:66:A8_on_since
     entity_id: sensor.office_lights_on_since
@@ -942,6 +1050,12 @@ entities:
   - platform: tplink
     unique_id: 5C:A6:E6:D3:F4:E7_led
     entity_id: switch.hallway_lights_led
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_4144_4151
+    entity_id: switch.hallway_thermostat_airplay_enable
+  - platform: homekit_controller
+    unique_id: C7:72:AD:7D:98:C6_1_4144_4150
+    entity_id: switch.hallway_thermostat_mute
   - platform: tplink
     unique_id: 803B275CB1D01C0460742D3F7E390A0E23D03672
     entity_id: switch.kitchen_kitchen_sink_light
@@ -969,6 +1083,39 @@ entities:
   - platform: smartthings
     unique_id: 9e58dc39-c6c6-3475-7b0f-cb345eb387e0_main_samsungce.sabbathMode_status_status
     entity_id: switch.kitchen_refrigerator_sabbath_mode
+  - platform: simple_wyze_vac
+    unique_id: swv_Abbie’s Bedroom
+    entity_id: switch.living_room_mr_clean_swv_abbies_bedroom
+  - platform: simple_wyze_vac
+    unique_id: swv_Dining Room
+    entity_id: switch.living_room_mr_clean_swv_dining_room
+  - platform: simple_wyze_vac
+    unique_id: swv_Entryway
+    entity_id: switch.living_room_mr_clean_swv_entryway
+  - platform: simple_wyze_vac
+    unique_id: swv_Guest Bathroom
+    entity_id: switch.living_room_mr_clean_swv_guest_bathroom
+  - platform: simple_wyze_vac
+    unique_id: swv_Hallway
+    entity_id: switch.living_room_mr_clean_swv_hallway
+  - platform: simple_wyze_vac
+    unique_id: swv_Kitchen
+    entity_id: switch.living_room_mr_clean_swv_kitchen
+  - platform: simple_wyze_vac
+    unique_id: swv_Living Room
+    entity_id: switch.living_room_mr_clean_swv_living_room
+  - platform: simple_wyze_vac
+    unique_id: swv_Maisie’s Bedroom
+    entity_id: switch.living_room_mr_clean_swv_maisies_bedroom
+  - platform: simple_wyze_vac
+    unique_id: swv_Master Bathroom
+    entity_id: switch.living_room_mr_clean_swv_master_bathroom
+  - platform: simple_wyze_vac
+    unique_id: swv_Master Bedroom
+    entity_id: switch.living_room_mr_clean_swv_master_bedroom
+  - platform: simple_wyze_vac
+    unique_id: swv_Mud Room
+    entity_id: switch.living_room_mr_clean_swv_mud_room
   - platform: tplink
     unique_id: 60:32:B1:49:66:A8
     entity_id: switch.office_lights
@@ -1023,3 +1170,6 @@ entities:
   - platform: homekit_controller
     unique_id: CB:FE:DB:B8:A5:F9_9_144
     entity_id: switch.zone_8
+  - platform: simple_wyze_vac
+    unique_id: Mr. Clean
+    entity_id: vacuum.living_room_mr_clean
