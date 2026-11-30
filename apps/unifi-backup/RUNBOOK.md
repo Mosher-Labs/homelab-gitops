@@ -23,6 +23,7 @@ the same config, kept in git; this is the file UniFi itself can restore.
 In UniFi, open Settings > Control Plane > Integrations and create an API key
 named `unifi-backup (homelab-gitops CronJob)`. A key of its own can be
 revoked without touching the one the `homelab-unifi` scripts use.
+The key is saved in 1Password as `unifi-backup token` (Mosher Home vault).
 
 ### 2. Seal it
 
