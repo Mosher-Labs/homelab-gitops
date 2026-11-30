@@ -163,6 +163,11 @@ data:
           "pinDigests": true
         },
         {
+          "description": "requires-python in pyproject.toml declares which Python versions a project supports; it is not a dependency. rangeStrategy pin turned >=3.12 into ==3.15.2, which the 3.12 images then failed (spotify-mcp #10, tempo-service #8). Change it by hand alongside the Dockerfile base image",
+          "matchDepTypes": ["requires-python"],
+          "enabled": false
+        },
+        {
           "description": "checkov has thousands of tags and the github-tags lookup returns no-result, so its rev was never pinned or updated. git-tags reads them with git ls-remote and can pin the commit SHA",
           "matchPackageNames": ["bridgecrewio/checkov"],
           "matchDepTypes": ["pre-commit"],
