@@ -8,6 +8,7 @@
 #   helm-render.sh select BASE                list the Helm apps a change since BASE affects
 #   helm-render.sh render OUT_DIR APP...      helm template each app to OUT_DIR/<name>.yaml
 #   helm-render.sh validate FILE...           kubeconform the rendered files
+#   helm-render.sh check-api-versions FILE... fail if a rendered CRD's API is missing from ci/api-versions.txt
 #   helm-render.sh diff BASE_DIR HEAD_DIR     Markdown diff of two render dirs
 #   helm-render.sh install APP [VALUES...]    helm install an app into the current cluster
 #   helm-render.sh check NAMESPACE            fail unless every workload in NAMESPACE runs
@@ -22,6 +23,11 @@ api_versions_file=${API_VERSIONS_FILE:-$repo_root/ci/api-versions.txt}
 # cluster's version to helm template as --kube-version, and charts gate
 # API versions and features on it.
 kube_version=${KUBE_VERSION:-1.33.5}
+
+# JSON schemas for custom resources, pinned to a commit of the datreeio
+# CRDs catalog. Renovate moves the SHA to the branch's latest commit.
+# renovate: datasource=git-refs depName=https://github.com/datreeio/CRDs-catalog branch=main
+crds_catalog=https://raw.githubusercontent.com/datreeio/CRDs-catalog/b50f3fbc45169a14b6d2d3f767b32fd96ef4a3fa
 
 # Every chart source in the Application, single- or multi-source. A
 # multi-source app here is one Helm chart plus a plain path of manifests
@@ -193,10 +199,37 @@ cmd_validate() {
   kubeconform -strict -summary -output text \
     -kubernetes-version "$kube_version" \
     -schema-location default \
-    -schema-location \
-    'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+    -schema-location "$crds_catalog/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json" \
     ${skip:+-skip "$skip"} \
     "$@"
+}
+
+# Every API a rendered CRD serves (group/version and group/version/Kind)
+# should be in ci/api-versions.txt, or helm template renders with a
+# different API list than Argo CD sees once the CRD is installed.
+cmd_check_api_versions() {
+  [[ $# -gt 0 ]] || die "usage: check-api-versions FILE..."
+  local missing
+  # shellcheck disable=SC2016 # $g and $k are yq variables
+  missing=$(yq -N '
+    select(.kind == "CustomResourceDefinition") |
+    .spec.group as $g | .spec.names.kind as $k |
+    .spec.versions[] | select(.served) |
+    [$g + "/" + .name, $g + "/" + .name + "/" + $k] | .[]' "$@" |
+    sort -u |
+    grep -vxF -f <(grep -v -e '^#' -e '^$' "$api_versions_file") || true)
+  if [[ -n $missing ]]; then
+    echo "::error::Rendered CRDs serve APIs that ci/api-versions.txt is missing:"
+    echo "$missing"
+    cat <<'MSG'
+If the cluster already serves them, regenerate the file:
+  scripts/helm-render.sh api-versions > ci/api-versions.txt
+If this change adds them (a chart update with a new CRD version), add the
+lines above to ci/api-versions.txt by hand.
+MSG
+    return 1
+  fi
+  echo "Every rendered CRD API is in ci/api-versions.txt."
 }
 
 cmd_diff() {
@@ -287,10 +320,18 @@ cmd_check() {
 
 cmd_api_versions() {
   sed -n '/^[^#]/q;p' "$api_versions_file"
+  local gv path
   {
     kubectl api-versions
-    # NAME [SHORTNAMES] APIVERSION NAMESPACED KIND
-    kubectl api-resources --no-headers | awk '{print $(NF-2) "/" $NF}'
+    # group/version/Kind for every served version, the way Argo CD's
+    # discovery lists them. kubectl api-resources only shows each
+    # resource's preferred version, so read discovery per group/version.
+    for gv in $(kubectl api-versions); do
+      [[ $gv == */* ]] && path=/apis/$gv || path=/api/$gv
+      kubectl get --raw "$path" | GV=$gv yq -p json '
+        .resources[] | select(.name | contains("/") | not) |
+        strenv(GV) + "/" + .kind'
+    done
   } | sort -u
 }
 
@@ -302,11 +343,12 @@ main() {
     select) cmd_select "$@" ;;
     render) cmd_render "$@" ;;
     validate) cmd_validate "$@" ;;
+    check-api-versions) cmd_check_api_versions "$@" ;;
     diff) cmd_diff "$@" ;;
     install) cmd_install "$@" ;;
     check) cmd_check "$@" ;;
     api-versions) cmd_api_versions ;;
-    *) sed -n '6,14s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    *) sed -n '6,15s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
   esac
 }
 

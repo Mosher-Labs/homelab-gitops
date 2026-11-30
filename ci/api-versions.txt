@@ -37,6 +37,7 @@ authorization.k8s.io/v1/SelfSubjectAccessReview
 authorization.k8s.io/v1/SelfSubjectRulesReview
 authorization.k8s.io/v1/SubjectAccessReview
 autoscaling/v1
+autoscaling/v1/HorizontalPodAutoscaler
 autoscaling/v2
 autoscaling/v2/HorizontalPodAutoscaler
 batch/v1
@@ -68,7 +69,10 @@ discovery.k8s.io/v1/EndpointSlice
 events.k8s.io/v1
 events.k8s.io/v1/Event
 external-secrets.io/v1alpha1
+external-secrets.io/v1alpha1/ClusterSecretStore
+external-secrets.io/v1alpha1/ExternalSecret
 external-secrets.io/v1alpha1/PushSecret
+external-secrets.io/v1alpha1/SecretStore
 external-secrets.io/v1beta1
 external-secrets.io/v1beta1/ClusterExternalSecret
 external-secrets.io/v1beta1/ClusterSecretStore
@@ -84,6 +88,9 @@ frrk8s.metallb.io/v1beta1/FRRK8sConfiguration
 frrk8s.metallb.io/v1beta1/FRRNodeState
 gateway.networking.k8s.io/v1
 gateway.networking.k8s.io/v1beta1
+gateway.networking.k8s.io/v1beta1/Gateway
+gateway.networking.k8s.io/v1beta1/GatewayClass
+gateway.networking.k8s.io/v1beta1/HTTPRoute
 gateway.networking.k8s.io/v1beta1/ReferenceGrant
 gateway.networking.k8s.io/v1/Gateway
 gateway.networking.k8s.io/v1/GatewayClass
@@ -120,6 +127,7 @@ k3s.cattle.io/v1/ETCDSnapshotFile
 metallb.io/v1beta1
 metallb.io/v1beta1/BFDProfile
 metallb.io/v1beta1/BGPAdvertisement
+metallb.io/v1beta1/BGPPeer
 metallb.io/v1beta1/Community
 metallb.io/v1beta1/ConfigurationState
 metallb.io/v1beta1/IPAddressPool
@@ -156,6 +164,7 @@ node.k8s.io/v1/RuntimeClass
 opentelemetry.io/v1alpha1
 opentelemetry.io/v1alpha1/Instrumentation
 opentelemetry.io/v1alpha1/OpAMPBridge
+opentelemetry.io/v1alpha1/OpenTelemetryCollector
 opentelemetry.io/v1alpha1/TargetAllocator
 opentelemetry.io/v1beta1
 opentelemetry.io/v1beta1/OpenTelemetryCollector

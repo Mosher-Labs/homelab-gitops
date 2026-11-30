@@ -22,15 +22,23 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # Argo CD v3.6.3 renders with Helm v4.3.2; keep these in step.
+  # Tool versions, each with the sha256 of its linux-amd64 download, which
+  # scripts/ci-install-tools.sh checks. Renovate bumps a version and then
+  # runs "ci-install-tools.sh --update-checksums" to rewrite its sha256.
+  # Argo CD v3.6.3 renders with Helm v4.3.2; keep these in step. Renovate
+  # leaves HELM_VERSION alone, so bump it when Argo CD's chart moves.
   # renovate: datasource=github-releases depName=helm/helm
   HELM_VERSION: v4.3.2
+  HELM_SHA256: d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983
   # renovate: datasource=github-releases depName=yannh/kubeconform
   KUBECONFORM_VERSION: v0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
   # renovate: datasource=github-releases depName=mikefarah/yq
   YQ_VERSION: v4.54.3
+  YQ_SHA256: 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
   # renovate: datasource=github-releases depName=k3d-io/k3d
   K3D_VERSION: v5.9.0
+  K3D_SHA256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
   # The k3s version the homelab runs (kubectl get nodes: v1.33.5+k3s1).
   # Update by hand, with KUBE_VERSION, when the cluster is upgraded.
   K3S_IMAGE: rancher/k3s:v1.33.5-k3s1@sha256:fd4740667b7033055c27d424d0d2d660bf66cedbdb225d68e0eab6dd48aa0fd2
@@ -102,6 +110,10 @@ jobs:
       - name: Validate
         if: steps.select.outputs.count != '0'
         run: scripts/helm-render.sh validate "$RUNNER_TEMP"/render/head/*.yaml
+
+      - name: Check ci/api-versions.txt
+        if: steps.select.outputs.count != '0'
+        run: scripts/helm-render.sh check-api-versions "$RUNNER_TEMP"/render/head/*.yaml
 
       - name: Diff against base
         if: steps.select.outputs.count != '0' && github.event_name == 'pull_request'
