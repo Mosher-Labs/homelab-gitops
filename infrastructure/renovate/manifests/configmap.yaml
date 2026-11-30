@@ -42,7 +42,7 @@ data:
       "assignees": [
         "@benniemosher"
       ],
-      "assignAutomerge": true,
+      "assignAutomerge": false,
       "reviewers": [
         "benniemosher"
       ],
