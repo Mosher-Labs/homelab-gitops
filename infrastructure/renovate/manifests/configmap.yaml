@@ -148,7 +148,7 @@ data:
           "groupName": "Ruby dependencies"
         },
         {
-          "description": "Mosher-Labs/.github and pre-commit-autoupdate release on every merge; take their updates weekly. The CronJob runs 02:00 UTC Monday, which is Sunday evening in America/Denver",
+          "description": "Mosher-Labs/.github and pre-commit-autoupdate release on every merge; take their updates once a week, on Sundays (America/Denver)",
           "matchPackageNames": ["Mosher-Labs/.github", "mosher-labs/pre-commit-autoupdate", "Mosher-Labs/pre-commit-autoupdate"],
           "schedule": ["on sunday"]
         },
@@ -193,6 +193,12 @@ data:
           "overridePackageName": "https://github.com/bridgecrewio/checkov"
         },
         {
+          "description": "One PR per repo for patches, pins and digests. Renovate merges at most one PR per repo per run, so ten small PRs took ten runs to clear. Minors stay separate, so a breaking minor doesn't hold back the rest. Placed after the grouping rules above so it overrides them",
+          "matchUpdateTypes": ["patch", "pin", "pinDigest", "digest"],
+          "groupName": "patches, pins and digests",
+          "groupSlug": "patch-pin-digest"
+        },
+        {
           "description": "Wait 3 days after a minor or patch release before opening the PR, so a broken release is usually pulled or fixed first. Digests have no reliable release timestamp, and the default timestamp-required behaviour would hold them forever, so they are left out. Security PRs skip the wait: the vulnerabilityAlerts default sets minimumReleaseAge to null",
           "matchUpdateTypes": ["minor", "patch"],
           "minimumReleaseAge": "3 days"
@@ -202,6 +208,11 @@ data:
           "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest", "lockFileMaintenance"],
           "automerge": true,
           "automergeType": "pr"
+        },
+        {
+          "description": "benniemosher/lifttrace is a fork of TraceApps/lifttrace, whose dev branch we deploy. Updates there are validated in a fork PR and then offered upstream as a PR against TraceApps' dev, so nothing merges on its own. Must come after the automerge rule above to override it",
+          "matchRepositories": ["benniemosher/lifttrace"],
+          "automerge": false
         }
       ],
       "customManagers": [

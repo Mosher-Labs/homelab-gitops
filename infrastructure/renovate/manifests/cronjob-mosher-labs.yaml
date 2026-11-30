@@ -10,7 +10,7 @@ metadata:
     app: renovate
     org: mosher-labs
 spec:
-  schedule: "0 2 * * *"
+  schedule: "0 */2 * * *"
   suspend: false
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
