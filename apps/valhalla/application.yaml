@@ -51,7 +51,7 @@ spec:
                 build:
                   image: &image
                     repository: ghcr.io/valhalla/valhalla-scripted
-                    tag: 3.9.2@sha256:b523b803483d1b0e5f3cd506e8b55b010d0477e614a152c1f833c4451ede8228
+                    tag: 3.9.3@sha256:d438516425e785442562852d2f38d048478b6895bb15850491b81332f85bc4be
                   args: ["build_tiles"]
                   env: &env
                     # yamllint disable-line rule:line-length
