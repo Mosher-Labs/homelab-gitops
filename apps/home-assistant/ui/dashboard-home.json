@@ -154,6 +154,74 @@
               "cards": [
                 {
                   "type": "heading",
+                  "heading": "Kids & network",
+                  "heading_style": "title"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.pause_abbie",
+                  "name": "Pause Abbie",
+                  "icon": "mdi:wifi-cancel",
+                  "vertical": false,
+                  "tap_action": {
+                    "action": "toggle",
+                    "confirmation": {
+                      "text": "Turn Abbie's internet on or off? It applies to every device on her network."
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle",
+                    "confirmation": {
+                      "text": "Turn Abbie's internet on or off? It applies to every device on her network."
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.pause_maisie",
+                  "name": "Pause Maisie",
+                  "icon": "mdi:wifi-cancel",
+                  "vertical": false,
+                  "tap_action": {
+                    "action": "toggle",
+                    "confirmation": {
+                      "text": "Turn Maisie's internet on or off? It applies to every device on her network."
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle",
+                    "confirmation": {
+                      "text": "Turn Maisie's internet on or off? It applies to every device on her network."
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.network_lockdown",
+                  "name": "Lock down the network",
+                  "icon": "mdi:shield-lock",
+                  "vertical": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "rest_command.network_lockdown",
+                    "confirmation": {
+                      "text": "Cut the whole house off from the internet? Only Bennie can undo this, from the UniFi app. Home Assistant keeps working on home Wi-Fi."
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
                   "heading": "Living Room & Kitchen",
                   "icon": "mdi:sofa"
                 },

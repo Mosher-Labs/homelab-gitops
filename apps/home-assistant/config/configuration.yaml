@@ -17,3 +17,51 @@ http:
     - 127.0.0.1
     - ::1
     - 10.42.0.0/16
+
+# Pause Abbie / Pause Maisie and the network lockdown, through the
+# unifi-switch app on this node (apps/unifi-switch). Home Assistant holds only
+# its token, not a UniFi credential. The lockdown can be turned on here but
+# only released from the UniFi app or homelab-unifi's lockdown.py.
+switch:
+  - platform: rest
+    name: Pause Abbie
+    unique_id: unifi_switch_pause_abbie
+    icon: mdi:wifi-cancel
+    resource: http://127.0.0.1:8790/pause/abbie
+    method: post
+    headers:
+      X-Token: !secret unifi_switch_token
+    body_on: '{"enabled": true}'
+    body_off: '{"enabled": false}'
+    is_on_template: "{{ value_json.enabled }}"
+  - platform: rest
+    name: Pause Maisie
+    unique_id: unifi_switch_pause_maisie
+    icon: mdi:wifi-cancel
+    resource: http://127.0.0.1:8790/pause/maisie
+    method: post
+    headers:
+      X-Token: !secret unifi_switch_token
+    body_on: '{"enabled": true}'
+    body_off: '{"enabled": false}'
+    is_on_template: "{{ value_json.enabled }}"
+
+binary_sensor:
+  - platform: rest
+    name: Network lockdown
+    unique_id: unifi_switch_lockdown
+    icon: mdi:shield-lock
+    resource: http://127.0.0.1:8790/lockdown
+    headers:
+      X-Token: !secret unifi_switch_token
+    value_template: "{{ value_json.enabled }}"
+    scan_interval: 60
+
+rest_command:
+  network_lockdown:
+    url: http://127.0.0.1:8790/lockdown
+    method: post
+    headers:
+      X-Token: !secret unifi_switch_token
+    content_type: application/json
+    payload: '{"confirm": "lockdown"}'

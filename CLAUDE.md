@@ -131,6 +131,12 @@ Each app directory contains:
   nightly `.unf` backups to `/data/backups/unifi` on battlestation at 06:15 and
   keeps 30. Read-only on the gateway, with its own sealed API key. See
   `apps/unifi-backup/RUNBOOK.md`.
+- **unifi-switch** (Deployment, `python:3.14.5-alpine`): lets Home Assistant
+  flip Pause Abbie, Pause Maisie and turn on the network lockdown, without
+  Home Assistant holding a UniFi credential. Host networking on hp-elitedesk,
+  listening on 127.0.0.1:8790 with a token. It can't release the lockdown;
+  that's the UniFi app or homelab-unifi's `lockdown.py`. See
+  `apps/unifi-switch/RUNBOOK.md`.
 - **CouchDB** (chart v4.6.3 / CouchDB 3.5.1): Sync backend for the personal
   Obsidian vault (`obsidian-livesync` plugin), clusterSize: 1. No inbound
   port opened - `cloudflared` sidecar dials out to Cloudflare, gated by a
