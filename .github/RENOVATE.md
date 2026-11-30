@@ -87,6 +87,12 @@ tested. The earlier entries are the oldest version a module's
 1. **Pre-commit Hooks:**
    - Grouped together, and pinned to commit SHAs
 
+1. **Helm CI tools** (`.github/workflows/helm.yml`):
+   - kubeconform, k3d and yq versions are tracked from `# renovate:` comments. After a bump, Renovate runs
+     `scripts/ci-install-tools.sh --update-checksums` to rewrite the pinned sha256 (the only command
+     `allowedCommands` permits)
+   - `HELM_VERSION` is not updated; it follows Argo CD's bundled Helm. See `docs/helm-ci.md`
+
 ## Enabling Renovate
 
 ### GitHub App (Recommended)

@@ -1,0 +1,32 @@
+---
+# k3d (k3s in Docker) cluster for the smoke test in
+# .github/workflows/helm.yml. The k3s image is set there, as K3S_IMAGE,
+# to the version the homelab runs.
+apiVersion: k3d.io/v1alpha5
+kind: Simple
+metadata:
+  name: smoke
+servers: 1
+agents: 0
+volumes:
+  # The k3s image has no D-Bus daemon, but node-exporter mounts the host's
+  # system bus socket for its systemd collector (see
+  # infrastructure/kube-prometheus-stack). Lend it the runner's, like the
+  # real nodes' own.
+  - volume: /run/dbus/system_bus_socket:/run/dbus/system_bus_socket
+    nodeFilters:
+      - server:0
+options:
+  k3d:
+    # One node, so there is nothing to load-balance across.
+    disableLoadbalancer: true
+  k3s:
+    extraArgs:
+      # Nothing smoke-tested needs an ingress controller or k3s's own
+      # LoadBalancer (the homelab uses MetalLB, not servicelb).
+      - arg: --disable=traefik
+        nodeFilters:
+          - server:0
+      - arg: --disable=servicelb
+        nodeFilters:
+          - server:0

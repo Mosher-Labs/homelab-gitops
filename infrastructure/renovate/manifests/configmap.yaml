@@ -18,6 +18,7 @@ data:
       "platform": "github",
       "gitAuthor": "eikthyrnirbot[bot] <245716739+eikthyrnirbot[bot]@users.noreply.github.com>",
       "autodiscover": true,
+      "allowedCommands": ["^scripts/ci-install-tools\\.sh --update-checksums$"],
       "forkProcessing": "enabled",
       "repositoryCache": "enabled",
       "prConcurrentLimit": 0,
@@ -163,6 +164,23 @@ data:
           "pinDigests": true
         },
         {
+          "description": "HELM_VERSION in homelab-gitops' Helm CI workflow follows the Helm that Argo CD bundles, so CI renders the way Argo CD does. Bump it by hand when the Argo CD chart moves",
+          "matchFileNames": [".github/workflows/helm.yml"],
+          "matchPackageNames": ["helm/helm"],
+          "enabled": false
+        },
+        {
+          "description": "homelab-gitops' Helm CI workflow pins each tool's sha256 next to its version. Renovate can't compute it, so after a bump this script reads it from the release's checksums file and rewrites it; the new value shows in the PR diff",
+          "matchRepositories": ["Mosher-Labs/homelab-gitops"],
+          "matchFileNames": [".github/workflows/helm.yml"],
+          "matchPackageNames": ["helm/helm", "yannh/kubeconform", "k3d-io/k3d", "mikefarah/yq"],
+          "postUpgradeTasks": {
+            "commands": ["scripts/ci-install-tools.sh --update-checksums"],
+            "fileFilters": [".github/workflows/helm.yml"],
+            "executionMode": "branch"
+          }
+        },
+        {
           "description": "requires-python in pyproject.toml declares which Python versions a project supports; it is not a dependency. rangeStrategy pin turned >=3.12 into ==3.15.2, which the 3.12 images then failed (spotify-mcp #10, tempo-service #8). Change it by hand alongside the Dockerfile base image",
           "matchDepTypes": ["requires-python"],
           "enabled": false
@@ -234,6 +252,24 @@ data:
           "depNameTemplate": "hashicorp/terraform",
           "datasourceTemplate": "github-releases",
           "extractVersionTemplate": "^v(?<version>.+)$"
+        },
+        {
+          "customType": "regex",
+          "description": "Tool versions in workflow env vars, as NAME_VERSION: value under a # renovate: datasource=... depName=... comment",
+          "managerFilePatterns": ["/(^|/)\\.github/workflows/[^/]+\\.ya?ml$/"],
+          "matchStrings": [
+            "#\\s*renovate:\\s*datasource=(?<datasource>\\S+)\\s+depName=(?<depName>\\S+)(?:\\s+versioning=(?<versioning>\\S+))?\\s*\\n\\s*[A-Z0-9_]+_VERSION:\\s*\"?(?<currentValue>[^\"\\s]+)\"?"
+          ],
+          "versioningTemplate": "{{#if versioning}}{{{versioning}}}{{else}}semver{{/if}}"
+        },
+        {
+          "customType": "regex",
+          "description": "A git commit pinned in a URL, tracking a branch, under a # renovate: datasource=git-refs depName=<repo URL> branch=<branch> comment. Used for the CRDs catalog in homelab-gitops' scripts/helm-render.sh",
+          "managerFilePatterns": ["/(^|/)scripts/[^/]+\\.sh$/"],
+          "matchStrings": [
+            "#\\s*renovate:\\s*datasource=git-refs\\s+depName=(?<depName>\\S+)\\s+branch=(?<currentValue>\\S+)\\s*\\n[^\\n]*?/(?<currentDigest>[0-9a-f]{40})\\b"
+          ],
+          "datasourceTemplate": "git-refs"
         },
         {
           "customType": "regex",

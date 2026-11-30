@@ -1,0 +1,19 @@
+---
+# Settings for the kind smoke test in .github/workflows/helm.yml, keyed by
+# the app's directory under infrastructure/. Apps not listed need nothing
+# special. Value overrides go in ci/smoke-overrides/<app>.yaml.
+#
+#   skip:  why the app can't be smoke-tested in kind. It still gets the
+#          render, validate and diff checks.
+#   needs: other infrastructure apps to install first, from their own
+#          application.yaml.
+
+datadog:
+  skip: >-
+    The Agent and Cluster Agent need a real Datadog API key, which CI does
+    not have. A fake key would test nothing.
+
+opentelemetry-operator:
+  # Its webhook certificate comes from cert-manager.
+  needs:
+    - cert-manager

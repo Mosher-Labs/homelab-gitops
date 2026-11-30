@@ -1,0 +1,9 @@
+---
+# Values layered over infrastructure/kube-prometheus-stack/application.yaml
+# for the kind smoke test only. Keep this to what kind can't provide.
+
+grafana:
+  admin:
+    # The real grafana-admin Secret is a SealedSecret that only the
+    # cluster's controller can decrypt. Let the chart generate one.
+    existingSecret: ""

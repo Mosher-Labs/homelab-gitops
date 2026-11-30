@@ -1,0 +1,235 @@
+---
+# Render, validate and smoke-test the Helm charts that Argo CD deploys.
+# Renovate automerges non-major chart updates once every check passes, so
+# this is what stands between a chart bump and the cluster. See
+# docs/helm-ci.md.
+name: helm
+
+# No path filters: the workflow runs on every pull request and finishes in
+# seconds when no Helm app changed, so the "helm" job always reports and
+# can be made a required check.
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: helm-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Tool versions, each with the sha256 of its linux-amd64 download, which
+  # scripts/ci-install-tools.sh checks. Renovate bumps a version and then
+  # runs "ci-install-tools.sh --update-checksums" to rewrite its sha256.
+  # Argo CD v3.6.3 renders with Helm v4.3.2; keep these in step. Renovate
+  # leaves HELM_VERSION alone, so bump it when Argo CD's chart moves.
+  # renovate: datasource=github-releases depName=helm/helm
+  HELM_VERSION: v4.3.2
+  HELM_SHA256: d1c0278d46beab79582d7e50f5b3dc206944ba8e577cde618513fd07daa53983
+  # renovate: datasource=github-releases depName=yannh/kubeconform
+  KUBECONFORM_VERSION: v0.8.0
+  KUBECONFORM_SHA256: 9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883
+  # renovate: datasource=github-releases depName=mikefarah/yq
+  YQ_VERSION: v4.54.3
+  YQ_SHA256: 129534601871538efe0ba4c5e62a34fb1d5f469bcb975c4fddeb467d82974973
+  # renovate: datasource=github-releases depName=k3d-io/k3d
+  K3D_VERSION: v5.9.0
+  K3D_SHA256: 06d8f25bc3a971c4eb29e0ff08429b180402db0f4dec838c9eac427e296800a0
+  # The k3s version the homelab runs (kubectl get nodes: v1.33.5+k3s1).
+  # Update by hand, with KUBE_VERSION, when the cluster is upgraded.
+  K3S_IMAGE: rancher/k3s:v1.33.5-k3s1@sha256:fd4740667b7033055c27d424d0d2d660bf66cedbdb225d68e0eab6dd48aa0fd2
+  # The cluster's version (kubectl version: v1.33.5+k3s1), used for
+  # helm template --kube-version and kubeconform.
+  KUBE_VERSION: 1.33.5
+  BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+
+jobs:
+  render:
+    name: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      smoke: ${{ steps.select.outputs.smoke }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install tools
+        run: |
+          scripts/ci-install-tools.sh "$RUNNER_TEMP/bin" helm kubeconform yq
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Select apps
+        id: select
+        run: |
+          # The apps this change affects (see helm-render.sh select).
+          scripts/helm-render.sh select "$BASE_SHA" > "$RUNNER_TEMP/changed.txt"
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            # On main, render everything once as a full check.
+            scripts/helm-render.sh list | sed "s|^$PWD/||" > "$RUNNER_TEMP/render.txt"
+          else
+            cp "$RUNNER_TEMP/changed.txt" "$RUNNER_TEMP/render.txt"
+          fi
+          count=$(grep -c . "$RUNNER_TEMP/render.txt" || true)
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if ((count == 0)); then
+            echo "No Helm app changed; nothing to render." | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Rendering $count app(s):"
+            cat "$RUNNER_TEMP/render.txt"
+          fi
+
+          # Smoke-test the changed infrastructure apps that can run in k3d.
+          apps=()
+          for file in $(grep '^infrastructure/' "$RUNNER_TEMP/changed.txt" || true); do
+            app=$(basename "$(dirname "$file")")
+            reason=$(yq ".\"$app\".skip // \"\"" ci/smoke.yaml)
+            if [[ -n $reason ]]; then
+              echo "::notice title=smoke skipped: $app::$reason"
+              echo "- Smoke test skipped for \`$app\`: $reason" >> "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
+            apps+=("$app")
+          done
+          smoke=$(jq -cn '$ARGS.positional' --args "${apps[@]}")
+          echo "Smoke tests: $smoke"
+          echo "smoke=$smoke" >> "$GITHUB_OUTPUT"
+
+      - name: Render
+        if: steps.select.outputs.count != '0'
+        run: |
+          mapfile -t apps < "$RUNNER_TEMP/render.txt"
+          scripts/helm-render.sh render "$RUNNER_TEMP/render/head" "${apps[@]}"
+
+      - name: Validate
+        if: steps.select.outputs.count != '0'
+        run: scripts/helm-render.sh validate "$RUNNER_TEMP"/render/head/*.yaml
+
+      - name: Check ci/api-versions.txt
+        if: steps.select.outputs.count != '0'
+        run: scripts/helm-render.sh check-api-versions "$RUNNER_TEMP"/render/head/*.yaml
+
+      - name: Diff against base
+        if: steps.select.outputs.count != '0' && github.event_name == 'pull_request'
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" "$BASE_SHA"
+          # The same apps as they were at the base, where they existed.
+          apps=()
+          while read -r file; do
+            [[ -f $RUNNER_TEMP/base/$file ]] && apps+=("$RUNNER_TEMP/base/$file")
+          done < "$RUNNER_TEMP/render.txt"
+          # A base that doesn't render shows up as an all-added diff.
+          if ((${#apps[@]} > 0)); then
+            scripts/helm-render.sh render "$RUNNER_TEMP/render/base" \
+              "${apps[@]}" || true
+          fi
+          {
+            echo "## Rendered diff against ${BASE_SHA:0:7}"
+            echo
+            scripts/helm-render.sh diff \
+              "$RUNNER_TEMP/render/base" "$RUNNER_TEMP/render/head"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  smoke:
+    name: smoke (${{ matrix.app }})
+    needs: render
+    if: needs.render.outputs.smoke != '[]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.render.outputs.smoke) }}
+    env:
+      APP: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install tools
+        run: |
+          scripts/ci-install-tools.sh "$RUNNER_TEMP/bin" helm k3d yq
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Create k3d cluster
+        run: |
+          start=$SECONDS
+          k3d cluster create --config ci/k3d.yaml --image "$K3S_IMAGE" \
+            --wait --timeout 120s
+          kubectl wait --for condition=ready node --all --timeout 60s
+          echo "::notice title=cluster ready::k3d cluster ready in $((SECONDS - start))s"
+
+      - name: Install CRDs from the other apps
+        # In the real cluster, other apps' CRDs (ServiceMonitor and so on)
+        # already exist, and charts gate templates on them. The app under
+        # test and the apps it needs install their own.
+        run: |
+          skip=" $APP $(yq ".\"$APP\".needs // [] | join(\" \")" ci/smoke.yaml) "
+          apps=()
+          for f in infrastructure/*/application.yaml; do
+            name=$(basename "$(dirname "$f")")
+            [[ $skip == *" $name "* ]] && continue
+            grep -qx "$PWD/$f" <(scripts/helm-render.sh list) && apps+=("$f")
+          done
+          scripts/helm-render.sh render "$RUNNER_TEMP/render" "${apps[@]}"
+          yq 'select(.kind == "CustomResourceDefinition")' \
+            "$RUNNER_TEMP"/render/*.yaml > "$RUNNER_TEMP/crds.yaml"
+          if [[ -s $RUNNER_TEMP/crds.yaml ]]; then
+            kubectl apply --server-side -f "$RUNNER_TEMP/crds.yaml" > /dev/null
+            kubectl wait --for condition=established --timeout=60s crd --all
+          fi
+
+      - name: Install dependencies
+        run: |
+          for dep in $(yq ".\"$APP\".needs // [] | .[]" ci/smoke.yaml); do
+            overrides=()
+            [[ -f ci/smoke-overrides/$dep.yaml ]] &&
+              overrides=("ci/smoke-overrides/$dep.yaml")
+            scripts/helm-render.sh install \
+              "infrastructure/$dep/application.yaml" "${overrides[@]}"
+          done
+
+      - name: Install ${{ matrix.app }}
+        id: install
+        env:
+          SMOKE_TIMEOUT: 6m
+        run: |
+          overrides=()
+          [[ -f ci/smoke-overrides/$APP.yaml ]] &&
+            overrides=("ci/smoke-overrides/$APP.yaml")
+          scripts/helm-render.sh install \
+            "infrastructure/$APP/application.yaml" "${overrides[@]}"
+
+      - name: Check workloads
+        # Also after a failed install, to say which container failed and why.
+        if: success() || steps.install.outcome == 'failure'
+        env:
+          # helm install already waited if it failed; don't wait again.
+          ROLLOUT_TIMEOUT: ${{ steps.install.outcome == 'failure' && '10s' || '3m' }}
+        run: |
+          ns=$(yq '.spec.destination.namespace' "infrastructure/$APP/application.yaml")
+          scripts/helm-render.sh check "$ns"
+
+  # One check with a fixed name that covers the whole workflow, for a
+  # ruleset to require. Skipped smoke jobs count as passing.
+  result:
+    name: helm
+    needs: [render, smoke]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check job results
+        env:
+          RENDER: ${{ needs.render.result }}
+          SMOKE: ${{ needs.smoke.result }}
+        run: |
+          echo "render: $RENDER, smoke: $SMOKE"
+          [[ $RENDER == success && $SMOKE =~ ^(success|skipped)$ ]]
