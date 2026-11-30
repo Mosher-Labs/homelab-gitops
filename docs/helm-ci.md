@@ -1,9 +1,19 @@
 # Helm CI
 
-`.github/workflows/helm.yml` checks every Argo CD Application that deploys a Helm chart. It runs on pull requests
-and pushes to `main` that touch an `application.yaml`, the workflow, its scripts, or `ci/`. Renovate automerges
+`.github/workflows/helm.yml` checks the Helm charts that Argo CD Applications deploy. Renovate automerges
 non-major chart updates once every check passes, so this workflow is what tests a chart bump before Argo CD
 deploys it.
+
+## Which apps it checks
+
+On a pull request, it checks the Helm apps the change affects: apps whose `application.yaml` or
+`ci/smoke-overrides/<app>.yaml` changed. A change to the workflow, `scripts/helm-render.sh`,
+`scripts/ci-install-tools.sh`, `ci/api-versions.txt`, `ci/smoke.yaml` or `ci/k3d.yaml` checks every app. A pull
+request that changes no Helm app finishes in a few seconds. On a push to `main`, every app is rendered and
+validated once as a full check, and the changed infrastructure apps are smoke-tested.
+
+The `helm` job reports the result of the whole workflow. It always runs, so it is the check to require in a
+ruleset.
 
 ## What it checks
 
@@ -15,14 +25,13 @@ deploys it.
 1. **Validate.** kubeconform `-strict` checks every rendered object, with custom resources checked against the
    [datreeio CRDs catalog](https://github.com/datreeio/CRDs-catalog). Only `CustomResourceDefinition` objects are
    skipped, because no schema exists for them.
-1. **Diff.** The same apps are rendered from the base commit, and the rendered diff for each app goes in the job
-   summary. Charts that generate random certificates or passwords show those as changes on every run.
-1. **Smoke test.** For each infrastructure app whose `application.yaml` changed, a separate job creates a k3d
-   cluster (k3s in Docker, the same k3s version as the homelab) and installs the chart with its real values. It
-   fails unless every Deployment, DaemonSet and StatefulSet rolls out with no container in `CrashLoopBackOff` or a
-   similar start-up failure. A change to the workflow, the scripts or `ci/` smoke-tests every infrastructure chart.
-   Apps under `apps/` get render, validate and diff only, since they depend on sealed secrets and data on their
-   volumes.
+1. **Diff.** On pull requests, the same apps are rendered from the base commit, and the rendered diff for each app
+   goes in the job summary. Charts that generate random certificates or passwords show those as changes on every
+   run.
+1. **Smoke test.** For each changed infrastructure app, a separate job creates a k3d cluster (k3s in Docker, the
+   same k3s version as the homelab) and installs the chart with its real values. It fails unless every Deployment,
+   DaemonSet and StatefulSet rolls out with no container in `CrashLoopBackOff` or a similar start-up failure. Apps
+   under `apps/` get render, validate and diff only, since they depend on sealed secrets and data on their volumes.
 
 ## Smoke test setup
 
@@ -54,7 +63,8 @@ export HELM_VERSION=v4.3.2 KUBECONFORM_VERSION=v0.8.0 YQ_VERSION=v4.54.3 K3D_VER
 scripts/ci-install-tools.sh ~/.local/bin helm kubeconform yq k3d
 ```
 
-Render, validate and diff:
+Render, validate and diff (use `scripts/helm-render.sh select origin/main` instead of `list` for only the apps
+your branch changes):
 
 ```bash
 mapfile -t apps < <(scripts/helm-render.sh list)

@@ -5,6 +5,7 @@
 #
 # Usage:
 #   helm-render.sh list [ROOT]                list the Helm application.yaml files
+#   helm-render.sh select BASE                list the Helm apps a change since BASE affects
 #   helm-render.sh render OUT_DIR APP...      helm template each app to OUT_DIR/<name>.yaml
 #   helm-render.sh validate FILE...           kubeconform the rendered files
 #   helm-render.sh diff BASE_DIR HEAD_DIR     Markdown diff of two render dirs
@@ -46,6 +47,31 @@ cmd_list() {
       echo "$f"
     fi
   done
+}
+
+# Files that change how every app is rendered or smoke-tested. A change
+# to any of them selects every app.
+ci_files='^(\.github/workflows/helm\.yml|scripts/(helm-render|ci-install-tools)\.sh|ci/(api-versions\.txt|smoke\.yaml|k3d\.yaml))$'
+
+# Print, relative to the repo root, the Helm application.yaml files that
+# the changes between BASE and HEAD affect: apps whose application.yaml
+# or smoke override changed, or every app if the CI itself changed.
+cmd_select() {
+  local base=${1:?usage: select BASE} changed all
+  changed=$(git -C "$repo_root" diff --name-only "$base" HEAD)
+  all=$(cmd_list | sed "s|^$repo_root/||")
+  if grep -qE "$ci_files" <<<"$changed"; then
+    echo "$all"
+    return
+  fi
+  # Keep only Helm apps that still exist, so a removed app or a plain
+  # manifest app selects nothing.
+  grep -Fx -f <(
+    sed -nE \
+      -e 's|^((apps\|infrastructure)/[^/]+/application\.yaml)$|\1|p' \
+      -e 's|^ci/smoke-overrides/([^/]+)\.yaml$|infrastructure/\1/application.yaml|p' \
+      <<<"$changed"
+  ) <<<"$all" || true
 }
 
 # Build the helm arguments for one Application. Sets the globals app_name,
@@ -273,13 +299,14 @@ main() {
   shift || true
   case $cmd in
     list) cmd_list "$@" ;;
+    select) cmd_select "$@" ;;
     render) cmd_render "$@" ;;
     validate) cmd_validate "$@" ;;
     diff) cmd_diff "$@" ;;
     install) cmd_install "$@" ;;
     check) cmd_check "$@" ;;
     api-versions) cmd_api_versions ;;
-    *) sed -n '6,13s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    *) sed -n '6,14s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
   esac
 }
 
