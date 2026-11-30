@@ -65,6 +65,11 @@ k9s
 argocd app list
 ```
 
+## ✅ CI
+
+Pull requests run pre-commit, and changes to a Helm app are rendered, validated, diffed and smoke-tested in kind.
+See [docs/helm-ci.md](docs/helm-ci.md).
+
 ## 📚 References
 
 - [ArgoCD Best Practices](https://argo-cd.readthedocs.io/en/stable/user-guide/best_practices/)
