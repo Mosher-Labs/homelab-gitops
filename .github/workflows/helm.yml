@@ -40,10 +40,11 @@ env:
   KUBECONFORM_VERSION: v0.8.0
   # renovate: datasource=github-releases depName=mikefarah/yq
   YQ_VERSION: v4.54.3
-  # kind v0.33 publishes no 1.33 node image; v0.32 is the newest that
-  # does. Update both together, by hand, when the cluster moves to 1.34.
-  KIND_VERSION: v0.32.0
-  KIND_NODE_IMAGE: kindest/node:v1.33.12@sha256:3f5c8443c620245e4d355cfe09e96a91ead32ceaa569d3f1ca9edf0cb2fe2ff4
+  # renovate: datasource=github-releases depName=k3d-io/k3d
+  K3D_VERSION: v5.9.0
+  # The k3s version the homelab runs (kubectl get nodes: v1.33.5+k3s1).
+  # Update by hand, with KUBE_VERSION, when the cluster is upgraded.
+  K3S_IMAGE: rancher/k3s:v1.33.5-k3s1@sha256:fd4740667b7033055c27d424d0d2d660bf66cedbdb225d68e0eab6dd48aa0fd2
   # The cluster's version (kubectl version: v1.33.5+k3s1), used for
   # helm template --kube-version and kubeconform.
   KUBE_VERSION: 1.33.5
@@ -152,14 +153,16 @@ jobs:
 
       - name: Install tools
         run: |
-          scripts/ci-install-tools.sh "$RUNNER_TEMP/bin" helm kind yq
+          scripts/ci-install-tools.sh "$RUNNER_TEMP/bin" helm k3d yq
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
 
-      - name: Create kind cluster
+      - name: Create k3d cluster
         run: |
-          kind create cluster --image "$KIND_NODE_IMAGE" --config ci/kind.yaml \
-            --wait 120s
-          scripts/helm-render.sh prepare-kind
+          start=$SECONDS
+          k3d cluster create --config ci/k3d.yaml --image "$K3S_IMAGE" \
+            --wait --timeout 120s
+          kubectl wait --for condition=ready node --all --timeout 60s
+          echo "::notice title=cluster ready::k3d cluster ready in $((SECONDS - start))s"
 
       - name: Install CRDs from the other apps
         # In the real cluster, other apps' CRDs (ServiceMonitor and so on)

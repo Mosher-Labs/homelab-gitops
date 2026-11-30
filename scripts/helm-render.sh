@@ -10,7 +10,6 @@
 #   helm-render.sh diff BASE_DIR HEAD_DIR     Markdown diff of two render dirs
 #   helm-render.sh install APP [VALUES...]    helm install an app into the current cluster
 #   helm-render.sh check NAMESPACE            fail unless every workload in NAMESPACE runs
-#   helm-render.sh prepare-kind [CLUSTER]     make a kind cluster look like the k3s nodes
 #   helm-render.sh api-versions               regenerate ci/api-versions.txt from the cluster
 #
 # Needs helm, yq (mikefarah v4), and kubeconform for validate.
@@ -260,35 +259,6 @@ cmd_check() {
   return "$failed"
 }
 
-# Make a single-node kind cluster look like our k3s nodes, so the charts'
-# real values work without overrides:
-# - a local-path StorageClass (k3s's name for the same provisioner kind
-#   ships as "standard"), used by Loki's and Grafana's volumes
-# - node-role.kubernetes.io/control-plane=true, which k3s sets and kind
-#   sets to "" (x509-certificate-exporter's control-plane DaemonSet)
-# - the k3s certificate directories x509-certificate-exporter mounts as
-#   hostPath type Directory, which fail to mount if missing
-cmd_prepare_kind() {
-  local cluster=${1:-kind} node
-  kubectl apply -f - <<'YAML'
-apiVersion: storage.k8s.io/v1
-kind: StorageClass
-metadata:
-  name: local-path
-provisioner: rancher.io/local-path
-reclaimPolicy: Delete
-volumeBindingMode: WaitForFirstConsumer
-YAML
-  for node in $(kind get nodes --name "$cluster"); do
-    kubectl label node "$node" --overwrite \
-      node-role.kubernetes.io/control-plane=true
-    docker exec "$node" mkdir -p /var/lib/rancher/k3s/agent \
-      /var/lib/rancher/k3s/server/tls/etcd \
-      /var/lib/rancher/k3s/server/tls/kube-controller-manager \
-      /var/lib/rancher/k3s/server/tls/kube-scheduler
-  done
-}
-
 cmd_api_versions() {
   sed -n '/^[^#]/q;p' "$api_versions_file"
   {
@@ -308,9 +278,8 @@ main() {
     diff) cmd_diff "$@" ;;
     install) cmd_install "$@" ;;
     check) cmd_check "$@" ;;
-    prepare-kind) cmd_prepare_kind "$@" ;;
     api-versions) cmd_api_versions ;;
-    *) sed -n '6,14s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+    *) sed -n '6,13s/^# \{0,1\}//p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
   esac
 }
 

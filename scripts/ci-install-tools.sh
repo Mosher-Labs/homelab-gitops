@@ -3,10 +3,10 @@
 # check each download against the sha256 in its release's checksums file.
 #
 # Usage: ci-install-tools.sh BIN_DIR TOOL...
-#   TOOL is one of: helm kubeconform kind yq
+#   TOOL is one of: helm kubeconform k3d yq
 #
 # Versions come from the environment (HELM_VERSION, KUBECONFORM_VERSION,
-# KIND_VERSION, YQ_VERSION), which .github/workflows/helm.yml sets. Only
+# K3D_VERSION, YQ_VERSION), which .github/workflows/helm.yml sets. Only
 # linux/amd64 is supported, which is what the GitHub runners are.
 set -euo pipefail
 
@@ -46,14 +46,16 @@ install_kubeconform() {
   echo "kubeconform $v"
 }
 
-install_kind() {
-  local v=${KIND_VERSION:?} f=kind-linux-amd64
-  local base="https://github.com/kubernetes-sigs/kind/releases/download/$v"
+install_k3d() {
+  local v=${K3D_VERSION:?} f=k3d-linux-amd64
+  local base="https://github.com/k3d-io/k3d/releases/download/$v"
   fetch "$base/$f" "$work/$f"
-  fetch "$base/$f.sha256sum" "$work/$f.sha256sum"
-  verify "$work/$f" "$(awk '{print $1}' "$work/$f.sha256sum")"
-  install -m 0755 "$work/$f" "$bin_dir/kind"
-  echo "kind $v"
+  fetch "$base/checksums.txt" "$work/checksums.txt"
+  # Its checksums.txt names the file _dist/k3d-linux-amd64.
+  verify "$work/$f" \
+    "$(awk -v f="$f" '$2 == f || $2 == "_dist/" f {print $1}' "$work/checksums.txt")"
+  install -m 0755 "$work/$f" "$bin_dir/k3d"
+  echo "k3d $v"
 }
 
 install_yq() {
@@ -73,7 +75,7 @@ install_yq() {
 
 for tool in "$@"; do
   case $tool in
-    helm | kubeconform | kind | yq) "install_$tool" ;;
+    helm | kubeconform | k3d | yq) "install_$tool" ;;
     *) echo "unknown tool: $tool" >&2; exit 2 ;;
   esac
 done
