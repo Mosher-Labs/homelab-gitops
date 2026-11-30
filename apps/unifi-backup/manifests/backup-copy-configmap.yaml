@@ -1,0 +1,85 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backup-copy
+  namespace: unifi-backup
+data:
+  backup_copy.py: |
+    """Copy the UniFi gateway's automatic backups to battlestation.
+
+    The gateway writes a .unf backup every night (Settings > Control Plane >
+    Backups) and keeps it on its own disk, so a factory reset or a dead
+    gateway takes the backups with it. This lists them over the local API,
+    downloads any this folder does not have yet, and keeps the newest KEEP
+    files. It fails when the newest backup is older than MAX_AGE_HOURS, so a
+    stopped backup schedule shows up as a failed job.
+    """
+    import datetime
+    import json
+    import os
+    import pathlib
+    import ssl
+    import sys
+    import urllib.request
+
+    GATEWAY = os.environ['UNIFI_URL']
+    KEY = os.environ['UNIFI_API_KEY']
+    DEST = pathlib.Path(os.environ['DEST'])
+    KEEP = int(os.environ['KEEP'])
+    MAX_AGE = datetime.timedelta(hours=int(os.environ['MAX_AGE_HOURS']))
+
+    # The gateway serves a self-signed certificate. The request stays on the
+    # LAN (pod to 192.168.87.1), so skip verification as curl -k does.
+    CTX = ssl.create_default_context()
+    CTX.check_hostname = False
+    CTX.verify_mode = ssl.CERT_NONE
+
+
+    def request(path, body=None):
+        req = urllib.request.Request(
+            GATEWAY + path,
+            data=None if body is None else json.dumps(body).encode(),
+            headers={'X-API-KEY': KEY, 'Content-Type': 'application/json'},
+        )
+        return urllib.request.urlopen(req, context=CTX, timeout=60)
+
+
+    def main():
+        with request('/proxy/network/api/s/default/cmd/backup',
+                     {'cmd': 'list-backups'}) as r:
+            backups = json.load(r)['data']
+        if not backups:
+            sys.exit('the gateway lists no backups')
+        backups.sort(key=lambda b: b['datetime'])
+
+        newest = datetime.datetime.fromisoformat(backups[-1]['datetime'])
+        age = datetime.datetime.now(datetime.timezone.utc) - newest
+        # Only the newest KEEP, so a file pruned below is not fetched again.
+        for b in backups[-KEEP:]:
+            name = b['filename']
+            if '/' in name or not name.endswith('.unf'):
+                sys.exit(f'unexpected file name: {name!r}')
+            target = DEST / name
+            if target.exists():
+                continue
+            tmp = target.with_suffix('.part')
+            with request(f'/proxy/network/dl/autobackup/{name}') as r:
+                tmp.write_bytes(r.read())
+            if tmp.stat().st_size != b['size']:
+                tmp.unlink()
+                sys.exit(f'{name}: got a different size than the gateway lists')
+            tmp.rename(target)
+            print(f'copied {name} ({b["size"]} bytes)')
+
+        kept = sorted(DEST.glob('autobackup_*.unf'), key=lambda p: p.name.split('_')[2:4])
+        for old in kept[:-KEEP]:
+            old.unlink()
+            print(f'removed {old.name}')
+
+        if age > MAX_AGE:
+            sys.exit(f'newest backup is {age} old (limit {MAX_AGE})')
+        print(f'newest backup is {backups[-1]["filename"]}, {age} old')
+
+
+    main()
