@@ -24,15 +24,19 @@ pod_cat() {
   echo
 }
 
-# Dashboard list, then one file per storage-mode dashboard.
-pod_cat lovelace_dashboards >"$out/lovelace_dashboards.json"
-for key in $(python3 -c '
-import json, sys
+# Dashboard list, then one file per storage-mode dashboard. Home Assistant
+# calls these lovelace_dashboards and lovelace.<id>; the git copies are named
+# dashboards.json and dashboard-<title>.json so they read plainly.
+pod_cat lovelace_dashboards >"$out/dashboards.json"
+python3 -c '
+import json, re, sys
 for d in json.load(sys.stdin)["data"]["items"]:
     if d.get("mode") == "storage":
-        print(d["id"])' <"$out/lovelace_dashboards.json"); do
-  pod_cat "lovelace.$key" >"$out/lovelace.$key.json"
-done
+        slug = re.sub(r"[^a-z0-9]+", "-", d["title"].lower()).strip("-")
+        print(d["id"], slug)' <"$out/dashboards.json" |
+  while read -r id slug; do
+    pod_cat "lovelace.$id" >"$out/dashboard-$slug.json"
+  done
 
 pod_cat core.config_entries | python3 -c '
 import json, sys

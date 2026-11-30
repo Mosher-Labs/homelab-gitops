@@ -168,11 +168,16 @@ no login lockout, so restore the git copy afterwards.
 
 ## Dashboards and helpers (ui/)
 
-`ui/` holds what was built in the UI rather than in YAML: the dashboard list
-(`lovelace_dashboards.json`), one file per dashboard (`lovelace.<id>.json`),
-and the template helpers (`template-helpers.json`). Home Assistant keeps these
-in `/config/.storage`. As with `config/`, git is the record and nothing reads
-these copies.
+`ui/` holds what was built in the UI rather than in YAML. Home Assistant keeps
+these in `/config/.storage`, under its old name for dashboards, "Lovelace":
+
+| In git | In `/config/.storage` |
+| --- | --- |
+| `dashboards.json` | `lovelace_dashboards` |
+| `dashboard-<title>.json` | `lovelace.<id>`, for example `lovelace.home_dash` |
+| `template-helpers.json` | the `template` entries in `core.config_entries`, names and templates only |
+
+As with `config/`, git is the record and nothing reads these copies.
 
 The **Home** dashboard (`/home-dash`) is the household view: alerts, the
 thermostat, lights by room, cameras, TVs and speakers, and the vacuum. Its
@@ -194,10 +199,10 @@ To restore after a rebuild:
    from `template-helpers.json`. The entity ID comes from the name.
 2. Create the dashboard from Settings > Dashboards > Add dashboard >
    New dashboard from scratch, with the title and URL from
-   `lovelace_dashboards.json` (Home, `home-dash`).
+   `dashboards.json` (Home, `home-dash`).
 3. Open it, choose Edit > the three-dot menu > Raw configuration editor, and
    replace the contents with the `data.config` object from
-   `lovelace.home_dash.json`. JSON is valid YAML, so it pastes as is.
+   `dashboard-home.json`. JSON is valid YAML, so it pastes as is.
 
 ### Login lockout (http:)
 
