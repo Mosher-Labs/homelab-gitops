@@ -1,0 +1,84 @@
+- id: front_door_doorbell_battery_low
+  alias: Front door doorbell battery low
+  description: Notify Bennie's phone when the Ring doorbell battery drops below 20%,
+    and remind every morning at 9 until it's charged.
+  triggers:
+  - trigger: numeric_state
+    entity_id: sensor.front_porch_front_door_battery
+    below: 20
+    id: dropped
+  - trigger: time
+    at: 09:00:00
+    id: daily
+  conditions:
+  - condition: numeric_state
+    entity_id: sensor.front_porch_front_door_battery
+    below: 20
+  actions:
+  - action: notify.mobile_app_bamsphone
+    data:
+      title: Doorbell battery low
+      message: The front door Ring doorbell is at {{ states('sensor.front_porch_front_door_battery')
+        }}%. Charge it soon.
+      data:
+        tag: doorbell-battery
+        group: home
+  mode: single
+- id: basement_lights_night
+  alias: Basement lights still on at night
+  description: 'At 10pm, if any basement or stair light is on, ask on Bennie''s phone.
+    Lights only turn off if ''Turn off'' is tapped. Never turns them off on its own:
+    there is no presence sensor downstairs.'
+  triggers:
+  - trigger: time
+    at: '22:00:00'
+  conditions:
+  - condition: or
+    conditions:
+    - condition: state
+      entity_id: light.bar_lights
+      state: 'on'
+    - condition: state
+      entity_id: switch.basement_lights
+      state: 'on'
+    - condition: state
+      entity_id: light.basement_media_lights
+      state: 'on'
+    - condition: state
+      entity_id: switch.office_lights
+      state: 'on'
+    - condition: state
+      entity_id: switch.stair_lights
+      state: 'on'
+  actions:
+  - variables:
+      lights:
+      - light.bar_lights
+      - switch.basement_lights
+      - light.basement_media_lights
+      - switch.office_lights
+      - switch.stair_lights
+      action_off: '{{ ''BASEMENT_OFF_'' ~ context.id }}'
+  - action: notify.mobile_app_bamsphone
+    data:
+      title: Basement lights are still on
+      message: '{{ (lights | select(''is_state'', ''on'') | map(''state_attr'', ''friendly_name'')
+        | join('', '')) or ''Test: none are on right now'' }}'
+      data:
+        tag: basement-lights
+        actions:
+        - action: '{{ action_off }}'
+          title: Turn off
+        push:
+          interruption-level: time-sensitive
+  - wait_for_trigger:
+    - trigger: event
+      event_type: mobile_app_notification_action
+      event_data:
+        action: '{{ action_off }}'
+    timeout: 04:00:00
+    continue_on_timeout: false
+  - action: homeassistant.turn_off
+    target:
+      entity_id: '{{ lights }}'
+  mode: single

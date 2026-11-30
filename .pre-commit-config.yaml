@@ -16,6 +16,8 @@ repos:
       - id: check-toml
       - id: check-xml
       - id: check-yaml
+        # Home Assistant's own tags (!include, !secret) are not plain YAML.
+        exclude: ^apps/home-assistant/config/
       - id: detect-private-key
       - id: double-quote-string-fixer
       - id: end-of-file-fixer

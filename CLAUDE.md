@@ -384,7 +384,13 @@ Example: Sealed secrets deploy before apps that consume them
 - **Firewall zones (UniFi, since 2026-11-26):** IoT and Abbie each have their own zone.
   Internal (every other home network except Work) can reach both. Abbie can reach IoT, for
   casting. IoT can reach only Home Assistant (192.168.87.10:8123) on Internal. Both zones
-  get the internet and only DNS, DHCP, NTP and mDNS on the gateway.
+  get the internet and only DNS, DHCP, NTP and mDNS on the gateway. Each zone's Gateway
+  rules, in order: `<zone> to gateway services` (TCP/UDP 53, 67, 123, 5353),
+  `<zone> ping gateway` (ICMP, IPv4), `<zone> mDNS replies to gateway` (UDP from source
+  port 5353, the replies to the gateway's mDNS reflector), then `Block <zone> to gateway`.
+  Gateway rules can't use allow-return-traffic, so the two allow rules are needed. The
+  rules, DHCP reservations and a config export live in the private repo
+  Mosher-Labs/homelab-unifi.
 - **Main LAN (Yggdrasil):** 192.168.200.0/22
 - **DNS:** PiHole at 192.168.87.101
 - **Ingress Domain:** *.mosher-labs.local (Traefik)
