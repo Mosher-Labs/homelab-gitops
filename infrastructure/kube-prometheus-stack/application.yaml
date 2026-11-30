@@ -211,6 +211,10 @@ spec:
             # excludes instead of replacing them, so don't repeat those here:
             # node-exporter refuses to start when a flag appears twice.
             extraArgs:
+              # yamllint disable-line rule:line-length
+              - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/.+)($|/)
+              # yamllint disable-line rule:line-length
+              - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
               - --collector.systemd
               - '--collector.systemd.unit-include=^(k3s|k3s-agent|chrony|systemd-timesyncd|ssh)\.service$'
             extraHostVolumeMounts:
