@@ -1,0 +1,83 @@
+---
+# Copies the UniFi gateway's nightly backups to battlestation, so a factory
+# reset or a dead gateway does not lose them too. The gateway makes the
+# backups itself; this job only fetches them over its local API.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-copy
+  namespace: unifi-backup
+  annotations:
+    # yamllint disable-line rule:line-length
+    checkov.io/skip1: CKV_K8S_35=The API key comes from a sealed secret; an env var keeps the script simple
+spec:
+  # The gateway's automatic backup runs at 03:30; copy after it.
+  schedule: "15 6 * * *"
+  timeZone: America/Denver
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          # /data/backups on battlestation, next to the Home Assistant copies.
+          nodeSelector:
+            kubernetes.io/hostname: battlestation-ubuntu
+          securityContext:
+            runAsNonRoot: true
+            # benniemosher on battlestation, who owns /data/backups.
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: copy
+              image: docker.io/library/python:3.14.5-alpine3.22@sha256:6b91e66ab2a880ce9ca5a1b91c70f45963ff71ff68268df056336e1a657d5efd
+              imagePullPolicy: IfNotPresent
+              command: ["python", "/script/backup_copy.py"]
+              env:
+                - name: UNIFI_URL
+                  value: https://192.168.87.1
+                - name: UNIFI_API_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: backup-copy
+                      key: api-key
+                - name: DEST
+                  value: /backups
+                # The gateway keeps 30; keep the same here.
+                - name: KEEP
+                  value: "30"
+                - name: MAX_AGE_HOURS
+                  value: "36"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+                - name: backups
+                  mountPath: /backups
+          volumes:
+            - name: script
+              configMap:
+                name: backup-copy
+            - name: backups
+              hostPath:
+                # Must already exist and belong to uid 1000; see the RUNBOOK.
+                path: /data/backups/unifi
+                type: Directory

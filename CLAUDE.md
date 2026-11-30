@@ -127,6 +127,10 @@ Each app directory contains:
 - **TP-Link Sync** (custom): Syncs TP-Link device names to Git - CronJob: Periodic
   sync, Python script with UniFi and GitHub integration
 
+- **UniFi backup copy** (CronJob, `python:3.14.5-alpine`): copies the gateway's
+  nightly `.unf` backups to `/data/backups/unifi` on battlestation at 06:15 and
+  keeps 30. Read-only on the gateway, with its own sealed API key. See
+  `apps/unifi-backup/RUNBOOK.md`.
 - **CouchDB** (chart v4.6.3 / CouchDB 3.5.1): Sync backend for the personal
   Obsidian vault (`obsidian-livesync` plugin), clusterSize: 1. No inbound
   port opened - `cloudflared` sidecar dials out to Cloudflare, gated by a
