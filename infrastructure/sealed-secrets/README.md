@@ -77,33 +77,46 @@ git add sealed-secret.yaml
 **CRITICAL**: If you lose the sealing key and your cluster is destroyed,
 you cannot decrypt your sealed secrets!
 
-### Backup the Sealing Key
+### Backup the Sealing Keys
+
+The backup is a 1Password document in the "Mosher Home" vault named
+"sealed-secrets keys". It holds every key, not just the newest one: a
+SealedSecret can only be decrypted by the key that sealed it, and the
+controller keeps all of them.
+
+Key renewal is off (`keyrenewperiod: "0"` in `application.yaml`), so the
+set only changes when someone rotates on purpose. Back up again after that.
+
+`op` on battlestation needs the desktop app, so run this from the Mac. It
+refuses to save an empty or short export:
 
 ```bash
-# Backup the private key
-kubectl get secret -n kube-system \
-  -l sealedsecrets.bitnami.com/sealed-secrets-key=active \
-  -o yaml > sealed-secrets-master-key-backup.yaml
-
-# Store this file in a SECURE location:
-# - Password manager (1Password, Bitwami, etc.)
-# - Encrypted USB drive
-# - Secure cloud storage (encrypted)
-# - DO NOT commit to Git!
+k=$(ssh battlestation-ubuntu.local 'KUBECONFIG=$HOME/k3s.yaml kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml') && [ ${#k} -gt 10000 ] && print -r -- "$k" | op document create - --vault "Mosher Home" --title "sealed-secrets keys" --file-name "sealed-secrets-keys-$(date +%F).yaml"
 ```
+
+Check it: `op document get "sealed-secrets keys" --vault "Mosher Home" | grep -c 'tls.key:'`
+should print the key count (`kubectl -n kube-system get secret -l
+sealedsecrets.bitnami.com/sealed-secrets-key --no-headers | wc -l`).
 
 ### Restore After Cluster Rebuild
 
+Restore the keys before the controller starts, or right after, then restart
+it so it loads them:
+
 ```bash
-# Install Sealed Secrets controller (via ArgoCD)
-# Before it generates a new key, restore the old one:
-kubectl apply -f sealed-secrets-master-key-backup.yaml
-
-# Restart the controller to use the restored key:
-kubectl delete pod -n kube-system -l app.kubernetes.io/name=sealed-secrets
-
-# Your SealedSecrets will now decrypt with the restored key!
+op document get "sealed-secrets keys" --vault "Mosher Home" | kubectl apply -f -
+kubectl -n kube-system rollout restart deploy/sealed-secrets-controller
 ```
+
+If the controller made a fresh key before the restore, that key is harmless.
+It becomes the one new secrets are sealed with, so back up again.
+
+### Rotating the key
+
+Rotation only helps if every SealedSecret is resealed with the new key and
+the old keys are then deleted. To do it, add `keycutofftime` (an RFC 1123
+date, `date -R`) to the Helm values, reseal every SealedSecret, delete the
+old key Secrets, and back up again.
 
 ## Using in Apps
 
