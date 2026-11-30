@@ -46,7 +46,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: pihole-exporter
-          image: ghcr.io/mosher-labs/pihole6-exporter:1.1.40@sha256:2491de6801893bab1ba3f66cada7504e37bc1d6e5d746dcff79c1066923d12f8  # yamllint disable-line rule:line-length
+          image: ghcr.io/mosher-labs/pihole6-exporter:1.1.41@sha256:297249917178303892ce37bff537b57effc292b9b1e5a88d58d0fa28bbebd491  # yamllint disable-line rule:line-length
           imagePullPolicy: Always
           securityContext:
             allowPrivilegeEscalation: false
