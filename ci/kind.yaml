@@ -1,0 +1,13 @@
+---
+# kind cluster for the smoke test in .github/workflows/helm.yml.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraMounts:
+      # The kind node image has no D-Bus daemon, but node-exporter mounts
+      # the host's system bus socket for its systemd collector (see
+      # infrastructure/kube-prometheus-stack). Lend it the runner's, like
+      # the real nodes' own.
+      - hostPath: /run/dbus/system_bus_socket
+        containerPath: /run/dbus/system_bus_socket

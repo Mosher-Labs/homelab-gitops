@@ -26,7 +26,9 @@ deploys it.
 ## Smoke test setup
 
 Before installing, the job makes kind look like the k3s nodes (`helm-render.sh prepare-kind`): a `local-path`
-StorageClass, the `node-role.kubernetes.io/control-plane=true` label, and the k3s certificate directories. It also
+StorageClass, the `node-role.kubernetes.io/control-plane=true` label, and the k3s certificate directories.
+`ci/kind.yaml` mounts the runner's D-Bus socket into the node, because node-exporter's systemd collector needs one
+and the kind image has none. It also
 applies the CRDs that other apps' charts install, such as ServiceMonitor.
 
 `ci/smoke.yaml` holds per-app settings:
@@ -69,7 +71,7 @@ scripts/helm-render.sh diff /tmp/render/base /tmp/render/head
 Smoke-test one chart in kind (it needs Docker and a few GB of memory):
 
 ```bash
-kind create cluster --image kindest/node:v1.33.12
+kind create cluster --image kindest/node:v1.33.12 --config ci/kind.yaml
 scripts/helm-render.sh prepare-kind
 scripts/helm-render.sh install infrastructure/loki/application.yaml
 scripts/helm-render.sh check monitoring

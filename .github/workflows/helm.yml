@@ -157,7 +157,8 @@ jobs:
 
       - name: Create kind cluster
         run: |
-          kind create cluster --image "$KIND_NODE_IMAGE" --wait 120s
+          kind create cluster --image "$KIND_NODE_IMAGE" --config ci/kind.yaml \
+            --wait 120s
           scripts/helm-render.sh prepare-kind
 
       - name: Install CRDs from the other apps
@@ -200,6 +201,9 @@ jobs:
       - name: Check workloads
         # Also after a failed install, to say which container failed and why.
         if: success() || steps.install.outcome == 'failure'
+        env:
+          # helm install already waited if it failed; don't wait again.
+          ROLLOUT_TIMEOUT: ${{ steps.install.outcome == 'failure' && '10s' || '3m' }}
         run: |
           ns=$(yq '.spec.destination.namespace' "infrastructure/$APP/application.yaml")
           scripts/helm-render.sh check "$ns"
