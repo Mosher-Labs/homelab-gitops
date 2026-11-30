@@ -166,6 +166,44 @@ Then restart from Settings > System > Restart. On a fresh volume the
 `trust-proxies` init container writes a default `configuration.yaml` that has
 no login lockout, so restore the git copy afterwards.
 
+## Dashboards and helpers (ui/)
+
+`ui/` holds what was built in the UI rather than in YAML. Home Assistant keeps
+these in `/config/.storage`, under its old name for dashboards, "Lovelace":
+
+| In git | In `/config/.storage` |
+| --- | --- |
+| `dashboards.json` | `lovelace_dashboards` |
+| `dashboard-<title>.json` | `lovelace.<id>`, for example `lovelace.home_dash` |
+| `template-helpers.json` | the `template` entries in `core.config_entries`, names and templates only |
+
+As with `config/`, git is the record and nothing reads these copies.
+
+The **Home** dashboard (`/home-dash`) is the household view: alerts, the
+thermostat, lights by room, cameras, TVs and speakers, and the vacuum. Its
+speaker tiles read the five `sensor.<room>_speaker_status` template helpers,
+which show "Idle", "Offline", or the song and artist. Cast speakers report
+`off` when idle, so the tiles cannot use the media player's own state.
+
+After changing a dashboard or helper in the UI, export and review:
+
+```bash
+apps/home-assistant/scripts/ui-export.sh   # read-only on the pod
+git diff apps/home-assistant/ui/
+```
+
+To restore after a rebuild:
+
+1. Recreate each helper from Settings > Devices & services > Helpers >
+   Create helper > Template > Template a sensor. Use the `name` and `state`
+   from `template-helpers.json`. The entity ID comes from the name.
+2. Create the dashboard from Settings > Dashboards > Add dashboard >
+   New dashboard from scratch, with the title and URL from
+   `dashboards.json` (Home, `home-dash`).
+3. Open it, choose Edit > the three-dot menu > Raw configuration editor, and
+   replace the contents with the `data.config` object from
+   `dashboard-home.json`. JSON is valid YAML, so it pastes as is.
+
 ### Login lockout (http:)
 
 Since 2026-11-27 the `http:` block has `ip_ban_enabled: true` and

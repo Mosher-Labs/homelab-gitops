@@ -1,0 +1,633 @@
+{
+  "version": 1,
+  "minor_version": 1,
+  "key": "lovelace.home_dash",
+  "data": {
+    "config": {
+      "title": "Home",
+      "views": [
+        {
+          "title": "Home",
+          "path": "home",
+          "icon": "mdi:home",
+          "type": "sections",
+          "max_columns": 4,
+          "sections": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Right now",
+                  "icon": "mdi:home-alert"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.front_porch_front_door_battery",
+                  "name": "Doorbell battery low",
+                  "color": "red",
+                  "visibility": [
+                    {
+                      "condition": "numeric_state",
+                      "entity": "sensor.front_porch_front_door_battery",
+                      "below": 25
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.kitchen_refrigerator_fridge_door",
+                  "name": "Fridge door open",
+                  "color": "red",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "binary_sensor.kitchen_refrigerator_fridge_door",
+                      "state": "on"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "binary_sensor.kitchen_refrigerator_freezer_door",
+                  "name": "Freezer door open",
+                  "color": "red",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "binary_sensor.kitchen_refrigerator_freezer_door",
+                      "state": "on"
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.kitchen_refrigerator_water_filter_usage",
+                  "name": "Replace fridge water filter",
+                  "color": "amber",
+                  "visibility": [
+                    {
+                      "condition": "numeric_state",
+                      "entity": "sensor.kitchen_refrigerator_water_filter_usage",
+                      "above": 90
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "vacuum.living_room_mr_clean",
+                  "name": "Mr. Clean needs help",
+                  "color": "red",
+                  "visibility": [
+                    {
+                      "condition": "state",
+                      "entity": "vacuum.living_room_mr_clean",
+                      "state": "error"
+                    }
+                  ]
+                },
+                {
+                  "type": "thermostat",
+                  "entity": "climate.hallway_thermostat",
+                  "name": "Thermostat",
+                  "features": [
+                    {
+                      "type": "climate-hvac-modes",
+                      "hvac_modes": [
+                        "heat",
+                        "cool",
+                        "heat_cool",
+                        "off"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.master_bedroom_master_bedroom_temperature",
+                  "name": "Master Bedroom"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.hallway_thermostat_current_humidity",
+                  "name": "Humidity"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.hallway_lights",
+                  "name": "All lights off",
+                  "icon": "mdi:lightbulb-group-off",
+                  "hide_state": true,
+                  "vertical": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "homeassistant.turn_off",
+                    "target": {
+                      "entity_id": [
+                        "light.bar_lights",
+                        "light.basement_media_lights",
+                        "switch.basement_lights",
+                        "light.girls_bathroom_girls_bathroom_light",
+                        "switch.hallway_lights",
+                        "switch.kitchen_kitchen_sink_light",
+                        "switch.ceiling_fan_light",
+                        "switch.office_lights",
+                        "switch.stair_lights",
+                        "switch.patio_lights"
+                      ]
+                    },
+                    "confirmation": {
+                      "text": "Turn off every inside light and the patio lights?"
+                    }
+                  },
+                  "icon_tap_action": {
+                    "action": "none"
+                  },
+                  "grid_options": {
+                    "columns": 12
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Living Room & Kitchen",
+                  "icon": "mdi:sofa"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.ceiling_fan_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Ceiling fan light"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.ceiling_fan",
+                  "name": "Ceiling fan",
+                  "icon": "mdi:ceiling-fan",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.kitchen_kitchen_sink_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Kitchen sink"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.hallway_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Hallway"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.stair_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Stairs"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.sound_bar",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Sound bar plug"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Rooms",
+                  "icon": "mdi:bed"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.office_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Office"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.girls_bathroom_girls_bathroom_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Girls bathroom"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Basement",
+                  "icon": "mdi:stairs-down"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.basement_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Basement"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.basement_media_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Media"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.bar_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Bar"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Outside",
+                  "icon": "mdi:tree"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.patio_lights",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Patio"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.backyard_backyard_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Backyard flood"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.garage_garage_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Garage flood"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.side_yard_north_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Side yard N"
+                },
+                {
+                  "type": "tile",
+                  "entity": "light.side_yard_south_light",
+                  "tap_action": {
+                    "action": "toggle"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "name": "Side yard S"
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "Cameras",
+                  "icon": "mdi:cctv"
+                },
+                {
+                  "type": "picture-entity",
+                  "entity": "camera.front_porch_front_door_live_view",
+                  "name": "Front door",
+                  "camera_view": "auto",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "picture-entity",
+                  "entity": "camera.backyard_backyard_live_view",
+                  "name": "Backyard",
+                  "camera_view": "auto",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "picture-entity",
+                  "entity": "camera.garage_garage_live_view",
+                  "name": "Garage",
+                  "camera_view": "auto",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "picture-entity",
+                  "entity": "camera.side_yard_north_live_view",
+                  "name": "Side yard N",
+                  "camera_view": "auto",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                },
+                {
+                  "type": "picture-entity",
+                  "entity": "camera.side_yard_south_live_view",
+                  "name": "Side yard S",
+                  "camera_view": "auto",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "grid_options": {
+                    "columns": 6
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "TVs & speakers",
+                  "icon": "mdi:television"
+                },
+                {
+                  "type": "tile",
+                  "entity": "media_player.living_room_tv_remote",
+                  "name": "Living Room TV",
+                  "state_content": [
+                    "state",
+                    "app_name",
+                    "media_title"
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "media_player.master_bedroom_tv_remote",
+                  "name": "Master Bedroom TV",
+                  "state_content": [
+                    "state",
+                    "app_name",
+                    "media_title"
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "media_player.maisies_room_tv_remote",
+                  "name": "Maisie's TV",
+                  "state_content": [
+                    "state",
+                    "app_name",
+                    "media_title"
+                  ]
+                },
+                {
+                  "type": "tile",
+                  "entity": "media_player.abbies_room_tv_remote",
+                  "name": "Abbie's TV",
+                  "state_content": [
+                    "state",
+                    "app_name",
+                    "media_title"
+                  ]
+                },
+                {
+                  "type": "heading",
+                  "heading": "Speakers",
+                  "heading_style": "subtitle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.kitchen_speaker_status",
+                  "name": "Kitchen speaker",
+                  "icon": "mdi:speaker",
+                  "tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.kitchen_speaker"
+                  },
+                  "icon_tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.kitchen_speaker"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.master_bedroom_speaker_status",
+                  "name": "Master Bedroom speaker",
+                  "icon": "mdi:speaker",
+                  "tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.master_bedroom_speaker"
+                  },
+                  "icon_tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.master_bedroom_speaker"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.basement_speaker_status",
+                  "name": "Basement speaker",
+                  "icon": "mdi:speaker",
+                  "tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.basement_speaker"
+                  },
+                  "icon_tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.basement_speaker"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.backyard_speaker_status",
+                  "name": "Backyard speaker",
+                  "icon": "mdi:speaker",
+                  "tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.backyard_speaker"
+                  },
+                  "icon_tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.backyard_speaker"
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.girls_bathroom_speaker_status",
+                  "name": "Girls Bathroom speaker",
+                  "icon": "mdi:speaker",
+                  "tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.girls_bathroom_speaker"
+                  },
+                  "icon_tap_action": {
+                    "action": "more-info",
+                    "entity": "media_player.girls_bathroom_speaker"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "type": "heading",
+                  "heading": "House",
+                  "icon": "mdi:home-circle"
+                },
+                {
+                  "type": "tile",
+                  "entity": "vacuum.living_room_mr_clean",
+                  "name": "Mr. Clean",
+                  "features": [
+                    {
+                      "type": "vacuum-commands",
+                      "commands": [
+                        "start_pause",
+                        "return_home",
+                        "locate"
+                      ]
+                    }
+                  ],
+                  "grid_options": {
+                    "columns": 12
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.living_room_mr_clean_battery",
+                  "name": "Mr. Clean battery"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.kitchen_refrigerator_fridge_temperature",
+                  "name": "Fridge"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.kitchen_refrigerator_freezer_temperature",
+                  "name": "Freezer"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.kitchen_refrigerator_water_filter_usage",
+                  "name": "Water filter used"
+                },
+                {
+                  "type": "tile",
+                  "entity": "sensor.front_porch_front_door_battery",
+                  "name": "Doorbell battery"
+                },
+                {
+                  "type": "tile",
+                  "entity": "switch.garage_rachio_standby",
+                  "name": "Sprinklers off (standby)",
+                  "icon": "mdi:sprinkler-variant"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

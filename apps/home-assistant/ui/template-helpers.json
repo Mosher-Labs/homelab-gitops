@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Backyard speaker status",
+    "options": {
+      "name": "Backyard speaker status",
+      "state": "{% set s = states('media_player.backyard_speaker') %}{% if s in ['off', 'idle', 'standby'] %}Idle{% elif s in ['unavailable', 'unknown'] %}Offline{% else %}{{ state_attr('media_player.backyard_speaker', 'media_title') or s | title }}{% if state_attr('media_player.backyard_speaker', 'media_artist') %} · {{ state_attr('media_player.backyard_speaker', 'media_artist') }}{% endif %}{% endif %}",
+      "template_type": "sensor"
+    }
+  },
+  {
+    "title": "Basement speaker status",
+    "options": {
+      "name": "Basement speaker status",
+      "state": "{% set s = states('media_player.basement_speaker') %}{% if s in ['off', 'idle', 'standby'] %}Idle{% elif s in ['unavailable', 'unknown'] %}Offline{% else %}{{ state_attr('media_player.basement_speaker', 'media_title') or s | title }}{% if state_attr('media_player.basement_speaker', 'media_artist') %} · {{ state_attr('media_player.basement_speaker', 'media_artist') }}{% endif %}{% endif %}",
+      "template_type": "sensor"
+    }
+  },
+  {
+    "title": "Girls Bathroom speaker status",
+    "options": {
+      "name": "Girls Bathroom speaker status",
+      "state": "{% set s = states('media_player.girls_bathroom_speaker') %}{% if s in ['off', 'idle', 'standby'] %}Idle{% elif s in ['unavailable', 'unknown'] %}Offline{% else %}{{ state_attr('media_player.girls_bathroom_speaker', 'media_title') or s | title }}{% if state_attr('media_player.girls_bathroom_speaker', 'media_artist') %} · {{ state_attr('media_player.girls_bathroom_speaker', 'media_artist') }}{% endif %}{% endif %}",
+      "template_type": "sensor"
+    }
+  },
+  {
+    "title": "Kitchen speaker status",
+    "options": {
+      "name": "Kitchen speaker status",
+      "state": "{% set s = states('media_player.kitchen_speaker') %}{% if s in ['off', 'idle', 'standby'] %}Idle{% elif s in ['unavailable', 'unknown'] %}Offline{% else %}{{ state_attr('media_player.kitchen_speaker', 'media_title') or s | title }}{% if state_attr('media_player.kitchen_speaker', 'media_artist') %} · {{ state_attr('media_player.kitchen_speaker', 'media_artist') }}{% endif %}{% endif %}",
+      "template_type": "sensor"
+    }
+  },
+  {
+    "title": "Master Bedroom speaker status",
+    "options": {
+      "name": "Master Bedroom speaker status",
+      "state": "{% set s = states('media_player.master_bedroom_speaker') %}{% if s in ['off', 'idle', 'standby'] %}Idle{% elif s in ['unavailable', 'unknown'] %}Offline{% else %}{{ state_attr('media_player.master_bedroom_speaker', 'media_title') or s | title }}{% if state_attr('media_player.master_bedroom_speaker', 'media_artist') %} · {{ state_attr('media_player.master_bedroom_speaker', 'media_artist') }}{% endif %}{% endif %}",
+      "template_type": "sensor"
+    }
+  }
+]
