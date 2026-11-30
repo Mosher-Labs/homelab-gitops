@@ -26,6 +26,13 @@ spec:
         # Controller configuration
         fullnameOverride: sealed-secrets-controller
 
+        # No automatic key renewal. The controller made a new key every 30
+        # days, and every key stays in use because nothing gets resealed,
+        # so each renewal left the 1Password backup incomplete. Turned off
+        # 2026-11-29 with 12 keys (newest 2026-11-05). To rotate on
+        # purpose, see README.md "Rotating the key".
+        keyrenewperiod: "0"
+
         # Resource limits for homelab
         resources:
           limits:
