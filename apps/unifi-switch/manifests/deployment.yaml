@@ -1,0 +1,89 @@
+---
+# Holds the UniFi API key so Home Assistant doesn't, and lets Home Assistant
+# flip only the Pause and Lockdown policies. See configmap.yaml and the RUNBOOK.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: unifi-switch
+  namespace: unifi-switch
+  annotations:
+    # yamllint disable rule:line-length
+    checkov.io/skip1: CKV_K8S_19=Host networking so it can listen on 127.0.0.1 next to Home Assistant, unreachable from the LAN and the pod network
+    checkov.io/skip2: CKV_K8S_35=The key and token come from a sealed secret; env vars keep the script simple
+    checkov.io/skip3: CKV_K8S_43=Official python image pinned by digest in the image field
+    # yamllint enable rule:line-length
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate  # one listener on a fixed host port
+  selector:
+    matchLabels:
+      app: unifi-switch
+  template:
+    metadata:
+      labels:
+        app: unifi-switch
+    spec:
+      automountServiceAccountToken: false
+      # Home Assistant runs here with host networking and calls 127.0.0.1:8790.
+      nodeSelector:
+        kubernetes.io/hostname: hp-elitedesk
+      hostNetwork: true
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: server
+          image: docker.io/library/python:3.14.5-alpine3.22@sha256:6b91e66ab2a880ce9ca5a1b91c70f45963ff71ff68268df056336e1a657d5efd
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-u", "/script/server.py"]
+          env:
+            - name: UNIFI_URL
+              value: https://192.168.87.1
+            - name: PORT
+              value: "8790"
+            - name: UNIFI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-switch
+                  key: api-key
+            - name: TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: unifi-switch
+                  key: token
+          # It binds 127.0.0.1, which an httpGet probe from the kubelet can't
+          # reach on a host-network pod, so the probes run inside it.
+          livenessProbe: &probe
+            exec:
+              command:
+                - python
+                - -c
+                # yamllint disable-line rule:line-length
+                - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8790/healthz', timeout=3)
+            periodSeconds: 30
+            timeoutSeconds: 5
+          readinessProbe: *probe
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: script
+              mountPath: /script
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: unifi-switch

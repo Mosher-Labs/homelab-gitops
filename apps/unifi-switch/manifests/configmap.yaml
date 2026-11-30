@@ -1,0 +1,174 @@
+---
+# The embedded script follows Python line lengths, not YAML ones.
+# yamllint disable rule:line-length
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: unifi-switch
+  namespace: unifi-switch
+data:
+  server.py: |
+    """Let Home Assistant flip a few named UniFi firewall policies, and no others.
+
+    Home Assistant is reachable from the internet, so it holds no UniFi
+    credential. This server holds the API key and answers only:
+
+      GET  /pause/<kid>   {"enabled": bool}           kid is abbie or maisie
+      POST /pause/<kid>   {"enabled": bool}           turn "Pause <Kid>" on or off
+      GET  /lockdown      {"enabled": bool, "on": n, "total": n}
+      POST /lockdown      {"confirm": "lockdown"}     turn every "Lockdown: "
+                                                      policy and both pauses on
+      GET  /healthz       no token, for the probes
+
+    There is no way to turn the lockdown off here. That is done from the
+    UniFi app or homelab-unifi's lockdown.py, so a compromised Home Assistant
+    cannot undo it. Every request but /healthz needs the X-Token header.
+    It listens on 127.0.0.1 with host networking on hp-elitedesk, so only
+    processes on that node (Home Assistant) can connect at all.
+    """
+    import hmac
+    import json
+    import os
+    import re
+    import ssl
+    import sys
+    import urllib.error
+    import urllib.request
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    GATEWAY = os.environ['UNIFI_URL']
+    KEY = os.environ['UNIFI_API_KEY']
+    TOKEN = os.environ['TOKEN'].encode()
+    PAUSES = {'abbie': 'Pause Abbie', 'maisie': 'Pause Maisie'}
+    PREFIX = 'Lockdown: '
+    BASE = GATEWAY + '/proxy/network/integration/v1'
+
+    # The gateway serves a self-signed certificate; the request stays on the LAN.
+    CTX = ssl.create_default_context()
+    CTX.check_hostname = False
+    CTX.verify_mode = ssl.CERT_NONE
+
+
+    def api(method, path, body=None):
+        req = urllib.request.Request(
+            BASE + path, method=method,
+            data=None if body is None else json.dumps(body).encode(),
+            headers={'X-API-KEY': KEY, 'Content-Type': 'application/json'})
+        with urllib.request.urlopen(req, context=CTX, timeout=20) as r:
+            raw = r.read()
+            return json.loads(raw) if raw else None
+
+
+    _site = None
+
+
+    def site():
+        global _site
+        if _site is None:
+            sites = api('GET', '/sites')['data']
+            _site = next(s['id'] for s in sites if s.get('internalReference') == 'default')
+        return f'/sites/{_site}'
+
+
+    def policies():
+        out, off = [], 0
+        while True:
+            page = api('GET', f'{site()}/firewall/policies?limit=200&offset={off}')
+            out += page['data']
+            off += page['count']
+            if off >= page['totalCount'] or not page['count']:
+                return out
+
+
+    def by_name(names):
+        found = {p['name']: p for p in policies() if p['name'] in names}
+        missing = [n for n in names if n not in found]
+        if missing:
+            raise LookupError(f'policies not found in UniFi: {missing}')
+        return found
+
+
+    def set_enabled(p, on):
+        if p['enabled'] == on:
+            return
+        body = {k: v for k, v in p.items() if k not in ('id', 'index', 'metadata')}
+        body['enabled'] = on
+        api('PUT', f"{site()}/firewall/policies/{p['id']}", body)
+        print(f"{p['name']}: {'on' if on else 'off'}", flush=True)
+
+
+    def lockdown_policies():
+        found = [p for p in policies() if p['name'].startswith(PREFIX)]
+        if not found:
+            raise LookupError(f'no "{PREFIX}" policies in UniFi')
+        return found
+
+
+    class Handler(BaseHTTPRequestHandler):
+        def reply(self, code, data):
+            raw = json.dumps(data).encode()
+            self.send_response(code)
+            self.send_header('Content-Type', 'application/json')
+            self.send_header('Content-Length', str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def authorized(self):
+            got = self.headers.get('X-Token', '').encode()
+            if hmac.compare_digest(got, TOKEN):
+                return True
+            self.reply(401, {'error': 'unauthorized'})
+            return False
+
+        def body(self):
+            n = int(self.headers.get('Content-Length') or 0)
+            return json.loads(self.rfile.read(n) or b'{}') if n <= 4096 else {}
+
+        def handle_one(self, method):
+            if method == 'GET' and self.path == '/healthz':
+                return self.reply(200, {'ok': True})
+            if not self.authorized():
+                return
+            m = re.fullmatch(r'/pause/([a-z]+)', self.path)
+            if m and m.group(1) in PAUSES:
+                name = PAUSES[m.group(1)]
+                p = by_name([name])[name]
+                if method == 'POST':
+                    on = self.body().get('enabled')
+                    if not isinstance(on, bool):
+                        return self.reply(400, {'error': 'send {"enabled": true|false}'})
+                    set_enabled(p, on)
+                    p['enabled'] = on
+                return self.reply(200, {'enabled': p['enabled']})
+            if self.path == '/lockdown':
+                if method == 'POST':
+                    if self.body().get('confirm') != 'lockdown':
+                        return self.reply(400, {'error': 'send {"confirm": "lockdown"}'})
+                    print('LOCKDOWN requested', flush=True)
+                    for p in by_name(list(PAUSES.values())).values():
+                        set_enabled(p, True)
+                    for p in lockdown_policies():
+                        set_enabled(p, True)
+                found = lockdown_policies()
+                on = sum(p['enabled'] for p in found)
+                return self.reply(200, {'enabled': on > 0, 'on': on, 'total': len(found)})
+            self.reply(404, {'error': 'not found'})
+
+        def run(self, method):
+            try:
+                self.handle_one(method)
+            except (LookupError, urllib.error.URLError, json.JSONDecodeError) as e:
+                print(f'error: {e}', file=sys.stderr, flush=True)
+                self.reply(502, {'error': str(e)})
+
+        def do_GET(self):
+            self.run('GET')
+
+        def do_POST(self):
+            self.run('POST')
+
+        def log_message(self, fmt, *args):
+            pass  # requests carry the token in a header; log only changes
+
+
+    ThreadingHTTPServer(('127.0.0.1', int(os.environ['PORT'])), Handler).serve_forever()
