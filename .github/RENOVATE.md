@@ -19,39 +19,48 @@ Renovate monitors and updates:
 
 ## Configuration
 
-See `renovate.json` in the repository root for the complete configuration.
+The complete configuration is `config.json` in
+[infrastructure/renovate/manifests/configmap.yaml](../infrastructure/renovate/manifests/configmap.yaml).
+It applies to every repo the three CronJobs discover.
 
 ### Key Settings
 
-- **Schedule:** Runs after 10pm weekdays and all weekend
+- **Schedule:** One run a day per owner (Mosher-Labs 02:00, benniemosher
+  03:15, and benniemosher-dev 04:00 UTC)
 - **Timezone:** America/Denver
-- **Auto-merge:** GitHub Actions (patch/minor only), Security patches
+- **Auto-merge:** Minor, patch, digest, and pin updates merge on their own
+  once every status check on the branch passes. Majors wait for review.
+- **Release age:** Minor and patch releases wait 3 days before Renovate opens
+  a PR. Security fixes and digests don't wait.
 - **PR Limits:** None (creates all PRs as needed)
 - **Semantic Commits:** Enabled with `chore(deps):` prefix
+
+### How auto-merge works
+
+`platformAutomerge` is off, so Renovate merges the PR itself on a later run
+instead of turning on GitHub auto-merge. Renovate waits for every check on the
+branch to pass. GitHub auto-merge only waits for required checks, and many of
+our repos have none, so it would merge before CI finished.
+
+A PR merged this way lands on the next run after its checks pass, which is
+usually the next day. A failing check blocks the merge and leaves the PR open
+for review.
 
 ### Package Rules
 
 1. **Helm Charts:**
    - Minor/patch: Grouped together
    - Major: Separate PRs with `major-update` label
-   - No auto-merge
 
 1. **GitHub Actions:**
-   - Minor/patch: Auto-merged
-   - Major: Manual review required
+   - Minor/patch: Grouped together
+   - Major: Grouped separately
 
 1. **Docker Images:**
-   - Grouped by update type
-   - No auto-merge
-
-1. **Pre-commit Hooks:**
-   - Major/minor updates only
-   - Patch updates ignored (reduces noise from frequent Checkov updates)
    - Grouped together
 
-1. **Security Patches:**
-   - Auto-merged if not v0.x.x
-   - Labeled as `security`
+1. **Pre-commit Hooks:**
+   - Grouped together, and pinned to commit SHAs
 
 ## Enabling Renovate
 
