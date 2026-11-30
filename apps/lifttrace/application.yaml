@@ -31,27 +31,24 @@ spec:
               containers:
                 app:
                   image:
-                    # TEMPORARY: our own build, not upstream. Built from
-                    # TraceApps/lifttrace's dev branch (1.4.0-dev04) plus
-                    # two of our changes not merged upstream yet:
-                    #   - TraceApps/lifttrace#135, the cardio public API
-                    #     and MCP tools (issue #134)
-                    #   - Prometheus metrics (issue #136)
-                    # Source + Dockerfile: benniemosher/lifttrace, branch
-                    # local/mosher-labs-build (commit 5cfd98a). Public GHCR
-                    # package under the same account. Revert to
-                    # ghcr.io/traceapps/lifttrace once both land upstream
-                    # and are in a release.
+                    # TEMPORARY: our own build, not upstream. Built by the
+                    # fork-only "Mosher-Labs image" workflow from
+                    # benniemosher/lifttrace's dev branch, which is
+                    # TraceApps/lifttrace's dev plus our changes not merged
+                    # upstream yet. Today that's Prometheus metrics
+                    # (TraceApps/lifttrace#137, issue #136); the cardio API
+                    # (#135) is already upstream. Renovate bumps the digest
+                    # when the fork's dev rebuilds. Revert to
+                    # ghcr.io/traceapps/lifttrace once #137 is in a release.
                     repository: ghcr.io/benniemosher/lifttrace
-                    tag: mosher-labs-5cfd98a@sha256:50410b9f95de05835124cad30c757d6f23d9b6b777e10ee813f84ffaed48694d
+                    tag: dev@sha256:0d102365a811b2bdb9dca7d8928d3687f5bdb295cee3716794f3511e856b23c6
                     # Required for :latest to actually mean latest — a
                     # rollout restart previously reused an already-
                     # cached local image instead of re-pulling, so a
                     # newer :latest sitting in the registry (e.g. the
                     # v1.3.1 bump) silently never reached the running
                     # pod without this. Kept even though this tag is now
-                    # pinned to a specific sha, for when a future custom
-                    # build reuses the same floating :mosher-labs tag.
+                    # pinned by digest.
                     pullPolicy: Always
                   env:
                     TZ: America/Denver

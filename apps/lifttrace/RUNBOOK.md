@@ -15,12 +15,13 @@ inbound port is ever opened on the homelab network — the only path in is a
 - **Public URL:** `https://lifttrace.benniemosher.dev` (adjust to your
   actual zone/subdomain choice)
 - **Chart:** `bjw-s-labs/app-template` v5.2.1 wrapping
-  `ghcr.io/benniemosher/lifttrace:mosher-labs-f7048b0` — TEMPORARY custom
-  build (upstream v1.3.1 dev branch + two of our PRs not merged upstream
-  yet: [TraceApps/lifttrace#114](https://github.com/TraceApps/lifttrace/pull/114),
-  [#115](https://github.com/TraceApps/lifttrace/pull/115)). Source:
-  `benniemosher/lifttrace`, branch `local/mosher-labs-build`. Revert to
-  `ghcr.io/traceapps/lifttrace` once both land in an upstream release.
+  `ghcr.io/benniemosher/lifttrace:dev`, pinned by digest. TEMPORARY custom
+  build of `benniemosher/lifttrace`'s `dev` branch: upstream `dev` plus our
+  changes not merged upstream yet (today,
+  [TraceApps/lifttrace#137](https://github.com/TraceApps/lifttrace/pull/137),
+  Prometheus metrics). The fork-only "Mosher-Labs image" workflow builds it
+  on every push to the fork's `dev`, and Renovate bumps the digest here.
+  Revert to `ghcr.io/traceapps/lifttrace` once #137 is in an upstream release.
 - **Auth:** LiftTrace's own login (first account created on first run becomes
   admin). Cloudflare Access in front of the tunnel hostname is the primary
   gate — see below.
