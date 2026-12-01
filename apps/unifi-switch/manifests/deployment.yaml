@@ -55,15 +55,14 @@ spec:
                 secretKeyRef:
                   name: unifi-switch
                   key: token
-          # It binds 127.0.0.1, which an httpGet probe from the kubelet can't
-          # reach on a host-network pod, so the probes run inside it.
+          # It binds 127.0.0.1. The kubelet runs in the host network, so an
+          # httpGet probe with host 127.0.0.1 reaches it. An exec probe would
+          # start Python every 30s, and that alone used up the CPU limit.
           livenessProbe: &probe
-            exec:
-              command:
-                - python
-                - -c
-                # yamllint disable-line rule:line-length
-                - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8790/healthz', timeout=3)
+            httpGet:
+              host: 127.0.0.1
+              path: /healthz
+              port: 8790
             periodSeconds: 30
             timeoutSeconds: 5
           readinessProbe: *probe
@@ -77,7 +76,10 @@ spec:
               cpu: 10m
               memory: 32Mi
             limits:
-              cpu: 200m
+              # Each request does a TLS handshake and pages through every
+              # firewall policy. That's a short burst over 200m, which the
+              # "Container CPU throttled" alert flagged in 79% of periods.
+              cpu: "1"
               memory: 128Mi
           volumeMounts:
             - name: script
