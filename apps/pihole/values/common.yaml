@@ -41,6 +41,11 @@ DNSSEC: "true"
 
 timezone: "America/Denver"
 
+ftl:
+  # *.mosher-labs.local goes to Traefik. UniFi has the same wildcard, but the
+  # Pi-holes answer it themselves so they don't depend on the gateway.
+  misc_dnsmasq_lines: "address=/mosher-labs.local/192.168.87.100"
+
 # The exporter runs as its own Deployment (manifests/), not a sidecar: a
 # sidecar can't pull its image when Pi-hole, the DNS it needs, is down.
 monitoring:
