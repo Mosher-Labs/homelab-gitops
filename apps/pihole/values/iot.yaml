@@ -1,0 +1,59 @@
+# The IoT profile, for the IoT VLAN. Phase 1 is observe only: blocking is
+# off, so every query is answered and logged. See ../INSTANCES.md.
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 128Mi
+
+# Keep the query database across restarts, so the baseline covers weeks.
+# local-path binds the volume to the node the instance is pinned to.
+persistentVolumeClaim:
+  enabled: true
+  storageClass: local-path
+  size: 2Gi
+# The volume is ReadWriteOnce, so the old pod stops before the new one starts.
+strategyType: Recreate
+
+ftl:
+  # Phase 1: answer everything, block nothing, log everything.
+  dns_blocking_active: "false"
+  # Keep 91 days of queries in the database (the Pi-hole default, stated so
+  # it doesn't change under us).
+  database_maxDBdays: "91"
+
+# Copy the query log to stdout, so Alloy ships it to Loki and Grafana can
+# chart it. Pi-hole writes the log as uid 1000 with mode 0640.
+extraVolumes:
+  pihole-logs:
+    emptyDir:
+      sizeLimit: 256Mi
+extraVolumeMounts:
+  pihole-logs:
+    mountPath: /var/log/pihole
+extraContainers:
+  - name: query-log
+    image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4  # yamllint disable-line rule:line-length
+    command: ["sh", "-c", "exec tail -n 0 -F /var/log/pihole/pihole.log"]
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    resources:
+      limits:
+        cpu: 50m
+        memory: 32Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    volumeMounts:
+      - name: pihole-logs
+        mountPath: /var/log/pihole
+        readOnly: true

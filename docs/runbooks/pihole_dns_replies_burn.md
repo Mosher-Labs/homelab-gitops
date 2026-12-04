@@ -46,7 +46,7 @@ both SLIs are burning, Pi-hole itself is the problem: start with that runbook.
    (`reply_type` 7 is SERVFAIL and 8 is REFUSED):
 
    ```bash
-   kubectl -n pihole exec deploy/pihole -- pihole-FTL sqlite3 /etc/pihole/pihole-FTL.db \
+   kubectl -n pihole exec deploy/pihole-general-battlestation -- pihole-FTL sqlite3 /etc/pihole/pihole-FTL.db \
      "select client, domain, count(*) n from queries where reply_type in (7,8) \
       and timestamp > strftime('%s','now','-6 hours') group by client, domain order by n desc limit 10;"
    ```
@@ -57,8 +57,8 @@ both SLIs are burning, Pi-hole itself is the problem: start with that runbook.
 3. Does the failing name resolve upstream? Replace `<name>` with a name from check 2:
 
    ```bash
-   kubectl -n pihole exec deploy/pihole -- dig +time=2 @1.1.1.1 <name>
-   kubectl -n pihole exec deploy/pihole -- dig +time=2 +cd @1.1.1.1 <name>
+   kubectl -n pihole exec deploy/pihole-general-battlestation -- dig +time=2 @1.1.1.1 <name>
+   kubectl -n pihole exec deploy/pihole-general-battlestation -- dig +time=2 +cd @1.1.1.1 <name>
    ```
 
    `+cd` turns DNSSEC checking off. If only the `+cd` query works, the domain's DNSSEC is broken.
@@ -127,7 +127,7 @@ There's no one else on call. If many names fail for every device, follow
 - Pi-hole dashboard: <http://grafana.mosher-labs.local/d/MIBVglomg/pi-hole-exporter>
 - Bad replies per minute: `sum(pihole_query_reply_1m{query_reply=~"SERVFAIL|REFUSED"})`
 - Queries per upstream: `pihole_query_upstream_1m`, and per client: `pihole_query_client_1m`
-- Logs: `kubectl -n pihole exec deploy/pihole -- tail -n 200 /var/log/pihole/pihole.log`
+- Logs: `kubectl -n pihole exec deploy/pihole-general-battlestation -- tail -n 200 /var/log/pihole/pihole.log`
 
 ## After the alert
 

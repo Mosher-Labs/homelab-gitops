@@ -78,7 +78,7 @@ spec:
               url: http://kube-prometheus-stack-grafana.monitoring.svc.cluster.local/api/health
               module: http_2xx
             - name: pihole-dns
-              url: pihole-dns-udp.pihole.svc.cluster.local:53
+              url: pihole-general-battlestation-dns-udp.pihole.svc.cluster.local:53
               module: dns_example_com
               # Every 10 seconds, not the default minute: the Pi-hole SLO's
               # SLI is this probe, and at one a minute a single failed probe
@@ -87,8 +87,19 @@ spec:
               interval: 10s
               scrapeTimeout: 8s
             - name: pihole-web
-              url: http://pihole-web.pihole.svc.cluster.local/admin/
+              url: http://pihole-general-battlestation-web.pihole.svc.cluster.local/admin/
               module: http_2xx
+            # The other Pi-hole instances (apps/pihole/INSTANCES.md). Not
+            # part of the Pi-hole SLO, which only reads target="pihole-dns".
+            - name: pihole-general-elitedesk-dns
+              url: pihole-general-elitedesk-dns-udp.pihole.svc.cluster.local:53
+              module: dns_example_com
+            - name: pihole-iot-elitedesk-dns
+              url: pihole-iot-elitedesk-dns-udp.pihole.svc.cluster.local:53
+              module: dns_example_com
+            - name: pihole-iot-battlestation-dns
+              url: pihole-iot-battlestation-dns-udp.pihole.svc.cluster.local:53
+              module: dns_example_com
             # Public sites, which also cover their TLS certificates
             - name: benniemosher.com
               url: https://benniemosher.com

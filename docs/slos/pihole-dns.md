@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Service | Pi-hole DNS (`pihole-dns-udp.pihole.svc.cluster.local:53`, LoadBalancer `192.168.87.101`) |
+| Service | Pi-hole DNS (`pihole-general-battlestation-dns-udp.pihole.svc.cluster.local:53`, LoadBalancer `192.168.87.101`) |
 | Status | Approved |
 | Authors | Bennie Mosher |
 | Reviewers | Bennie Mosher |

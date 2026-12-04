@@ -4,6 +4,12 @@ Network-wide ad blocking and DNS server for the homelab.
 
 ## Overview
 
+Pi-hole runs as four instances: two general ones for the house networks
+(192.168.87.101 and .104) and two for the IoT VLAN (.102 and .103), one of each
+per node. This `pihole` app holds what they share: the admin password, the
+exporter and the dashboards. See [INSTANCES.md](INSTANCES.md) for the design and
+the architecture diagram.
+
 PiHole provides DNS-based ad blocking and local DNS resolution for all devices
 on the network. Deployed via the mojo2600/pihole-kubernetes Helm chart.
 
@@ -78,14 +84,14 @@ This provides visualizations for:
 
 ```bash
 kubectl get pods -n pihole
-kubectl logs -n pihole -l app=pihole
+kubectl logs -n pihole -l release=pihole-general-battlestation
 ```
 
 ### Check Exporter Metrics
 
 ```bash
 # Port-forward to the metrics port
-kubectl port-forward -n pihole svc/pihole-web 9617:9617
+kubectl port-forward -n pihole svc/pihole-exporter 9617:9617
 
 # Query metrics
 curl http://localhost:9617/metrics
