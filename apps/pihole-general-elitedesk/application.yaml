@@ -22,6 +22,7 @@ spec:
         valueFiles:
           - $values/apps/pihole/values/common.yaml
           - $values/apps/pihole/values/general.yaml
+          - $values/apps/pihole/values/hosts.yaml
         valuesObject:
           nodeSelector:
             kubernetes.io/hostname: hp-elitedesk
