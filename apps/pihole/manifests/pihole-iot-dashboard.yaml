@@ -1,0 +1,388 @@
+---
+# Grafana dashboard for the IoT Pi-hole query log (apps/pihole-iot).
+# Lives in this app because both IoT instances are separate Argo apps.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: pihole-iot-dashboard
+  namespace: pihole
+  labels:
+    grafana_dashboard: "1"
+data:
+  # yamllint disable rule:line-length
+  pihole-iot-dashboard.json: |
+    {
+      "uid": "pihole-iot",
+      "title": "IoT DNS (Pi-hole)",
+      "tags": [
+        "pihole",
+        "iot",
+        "dns"
+      ],
+      "timezone": "browser",
+      "schemaVersion": 39,
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "refresh": "5m",
+      "editable": true,
+      "templating": {
+        "list": [
+          {
+            "name": "client",
+            "label": "client (regex)",
+            "type": "textbox",
+            "query": ".*",
+            "current": {
+              "text": ".*",
+              "value": ".*"
+            }
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "text",
+          "title": "About",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 3
+          },
+          "options": {
+            "mode": "markdown",
+            "content": "Every DNS query from the IoT network, from the query log of both IoT Pi-hole instances (`apps/pihole-iot`). Loki keeps 7 days; each Pi-hole keeps 91 days in its own query log UI. In-cluster probe traffic (10.42.x) is left out. Filter one device with the client box above."
+          }
+        },
+        {
+          "id": 2,
+          "type": "timeseries",
+          "title": "Queries per minute, by instance",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 3,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "sum"
+              ]
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (pod) (count_over_time({namespace=\"pihole\", container=\"query-log\"} |= \" query[\" [1m]))",
+              "legendFormat": "{{pod}}",
+              "queryType": "range"
+            }
+          ]
+        },
+        {
+          "id": 3,
+          "type": "timeseries",
+          "title": "Queries per minute, top 10 clients",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 3,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "table",
+              "placement": "right",
+              "calcs": [
+                "sum"
+              ]
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "topk(10, sum by (client) (count_over_time({namespace=\"pihole\", container=\"query-log\"} |= \" query[\" | pattern \"<_> dnsmasq[<_>]: query[<qtype>] <domain> from <client>\" | client!~\"10\\\\.42\\\\..*\" | client=~\"$client\" [1m])))",
+              "legendFormat": "{{client}}",
+              "queryType": "range"
+            }
+          ]
+        },
+        {
+          "id": 4,
+          "type": "table",
+          "title": "Domains each client looks up",
+          "description": "Query count per client and domain over the dashboard's time range. This is the per-device map of where things phone home.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 11,
+            "w": 14,
+            "h": 12
+          },
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Value",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "labelsToFields",
+              "options": {
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "topk(200, sum by (client, domain) (count_over_time({namespace=\"pihole\", container=\"query-log\"} |= \" query[\" | pattern \"<_> dnsmasq[<_>]: query[<qtype>] <domain> from <client>\" | client!~\"10\\\\.42\\\\..*\" | client=~\"$client\" [$__range])))",
+              "queryType": "instant",
+              "instant": true,
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 5,
+          "type": "table",
+          "title": "Distinct domains per client",
+          "description": "How many different domains each device looked up. A jump here is worth a look.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 14,
+            "y": 11,
+            "w": 10,
+            "h": 12
+          },
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Value",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "labelsToFields",
+              "options": {
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "count by (client) (sum by (client, domain) (count_over_time({namespace=\"pihole\", container=\"query-log\"} |= \" query[\" | pattern \"<_> dnsmasq[<_>]: query[<qtype>] <domain> from <client>\" | client!~\"10\\\\.42\\\\..*\" | client=~\"$client\" [$__range])))",
+              "queryType": "instant",
+              "instant": true,
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "table",
+          "title": "Top domains",
+          "description": "Most-queried domains across all IoT devices.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 23,
+            "w": 12,
+            "h": 12
+          },
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Value",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "labelsToFields",
+              "options": {
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "topk(50, sum by (domain) (count_over_time({namespace=\"pihole\", container=\"query-log\"} |= \" query[\" | pattern \"<_> dnsmasq[<_>]: query[<qtype>] <domain> from <client>\" | client!~\"10\\\\.42\\\\..*\" | client=~\"$client\" [$__range])))",
+              "queryType": "instant",
+              "instant": true,
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 7,
+          "type": "table",
+          "title": "Query types",
+          "description": "A, AAAA, HTTPS, PTR and so on. Lots of HTTPS/SVCB records can mean a device is looking for encrypted DNS.",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 23,
+            "w": 12,
+            "h": 6
+          },
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Value",
+                "desc": true
+              }
+            ]
+          },
+          "transformations": [
+            {
+              "id": "labelsToFields",
+              "options": {
+                "mode": "columns"
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": {
+                  "Time": true
+                }
+              }
+            }
+          ],
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "sum by (qtype) (count_over_time({namespace=\"pihole\", container=\"query-log\"} |= \" query[\" | pattern \"<_> dnsmasq[<_>]: query[<qtype>] <domain> from <client>\" | client!~\"10\\\\.42\\\\..*\" | client=~\"$client\" [$__range]))",
+              "queryType": "instant",
+              "instant": true,
+              "format": "table"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": "logs",
+          "title": "Raw queries",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 35,
+            "w": 24,
+            "h": 12
+          },
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": false,
+            "sortOrder": "Descending"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "loki",
+                "uid": "loki"
+              },
+              "expr": "{namespace=\"pihole\", container=\"query-log\"} |= \" query[\" | pattern \"<_> dnsmasq[<_>]: query[<qtype>] <domain> from <client>\" | client!~\"10\\\\.42\\\\..*\" | client=~\"$client\"",
+              "queryType": "range"
+            }
+          ]
+        }
+      ]
+    }

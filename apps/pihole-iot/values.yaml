@@ -1,0 +1,106 @@
+# Shared values for both IoT Pi-hole instances. application.yaml adds the
+# per-instance values: node, MetalLB IP and ingress host.
+#
+# Phase 1 is observe only: blocking is off, so every query is answered and
+# logged. See README.md for the phases.
+
+serviceDns:
+  type: LoadBalancer
+  port: 53
+  # Local keeps the client's real IP, so the query log shows which IoT device
+  # asked. MetalLB also announces the IP only from the node running the pod,
+  # so each instance's IP lives and dies with its node.
+  externalTrafficPolicy: Local
+
+serviceWeb:
+  type: ClusterIP
+
+# The UniFi gateway does DHCP.
+serviceDhcp:
+  enabled: false
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  path: /
+  pathType: Prefix
+
+admin:
+  enabled: true
+  # The same admin password as the house Pi-hole, from the existing secret in
+  # this namespace.
+  # checkov:skip=CKV_SECRET_6: A Secret key name, not a value
+  existingSecret: "pihole-password"
+  passwordKey: "password"
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 128Mi
+
+# One replica per instance. Two instances on two nodes replace replicas,
+# which don't work with Pi-hole v6 (sessions and stats are per pod).
+replicaCount: 1
+strategyType: Recreate
+
+# Keep the query database across restarts, so the baseline covers weeks.
+# local-path binds the volume to the node the instance is pinned to.
+persistentVolumeClaim:
+  enabled: true
+  storageClass: local-path
+  size: 2Gi
+
+DNS1: "1.1.1.1"
+DNS2: "1.0.0.1"
+DNSSEC: "true"
+
+timezone: "America/Denver"
+
+ftl:
+  # Phase 1: answer everything, block nothing, log everything.
+  dns_blocking_active: "false"
+  # Keep 91 days of queries in the database (the Pi-hole default, stated so
+  # it doesn't change under us).
+  database_maxDBdays: "91"
+
+# Copy the query log to stdout, so Alloy ships it to Loki and Grafana can
+# chart it. Pi-hole writes the log as uid 1000 with mode 0640.
+extraVolumes:
+  pihole-logs:
+    emptyDir:
+      sizeLimit: 256Mi
+extraVolumeMounts:
+  pihole-logs:
+    mountPath: /var/log/pihole
+extraContainers:
+  - name: query-log
+    image: busybox:1.38@sha256:a46257e06c82ad85242d0d38077d0a52d9896389ca60a1a59d3463db586e5fa4  # yamllint disable-line rule:line-length
+    command: ["sh", "-c", "exec tail -n 0 -F /var/log/pihole/pihole.log"]
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 1000
+      runAsGroup: 1000
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: ["ALL"]
+    resources:
+      limits:
+        cpu: 50m
+        memory: 32Mi
+      requests:
+        cpu: 5m
+        memory: 8Mi
+    volumeMounts:
+      - name: pihole-logs
+        mountPath: /var/log/pihole
+        readOnly: true
+
+monitoring:
+  podMonitor:
+    enabled: false
+  sidecar:
+    enabled: false

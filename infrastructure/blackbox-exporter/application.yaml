@@ -89,6 +89,14 @@ spec:
             - name: pihole-web
               url: http://pihole-web.pihole.svc.cluster.local/admin/
               module: http_2xx
+            # The two IoT Pi-hole instances (apps/pihole-iot). Not part of
+            # the house Pi-hole SLO, which only reads target="pihole-dns".
+            - name: pihole-iot-elitedesk-dns
+              url: pihole-iot-elitedesk-dns-udp.pihole.svc.cluster.local:53
+              module: dns_example_com
+            - name: pihole-iot-battlestation-dns
+              url: pihole-iot-battlestation-dns-udp.pihole.svc.cluster.local:53
+              module: dns_example_com
             # Public sites, which also cover their TLS certificates
             - name: benniemosher.com
               url: https://benniemosher.com
