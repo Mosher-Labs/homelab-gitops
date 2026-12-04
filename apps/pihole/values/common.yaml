@@ -46,6 +46,14 @@ ftl:
   # Pi-holes answer it themselves so they don't depend on the gateway.
   misc_dnsmasq_lines: "address=/mosher-labs.local/192.168.87.100"
 
+# Local DNS records for every reserved device (<name>.home.arpa), from the
+# pihole-hosts SealedSecret in manifests/. It's sealed because the list maps
+# the house and this repo is public. homelab-unifi's dnshosts.py writes it.
+extraEnvVarsSecret:
+  FTLCONF_dns_hosts:
+    name: pihole-hosts
+    key: dns_hosts
+
 # The exporter runs as its own Deployment (manifests/), not a sidecar: a
 # sidecar can't pull its image when Pi-hole, the DNS it needs, is down.
 monitoring:
