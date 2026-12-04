@@ -18,6 +18,12 @@ spec:
   jobTemplate:
     spec:
       backoffLimit: 2
+      # Delete finished runs after a day. A failed Job keeps the "Job failed"
+      # alert (Grafana and Datadog) firing until it's gone, and the history
+      # limit only drops a failure when a newer failure replaces it, so one
+      # outage kept the alert up for a day. Renovate runs every 2 hours, so a
+      # real break keeps producing new failures and the alert stays up.
+      ttlSecondsAfterFinished: 86400
       template:
         metadata:
           labels:
