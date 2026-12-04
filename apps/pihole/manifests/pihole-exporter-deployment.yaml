@@ -59,7 +59,7 @@ spec:
               protocol: TCP
           args:
             - "-H"
-            - "pihole-web.pihole.svc.cluster.local"
+            - "pihole-general-battlestation-web.pihole.svc.cluster.local"
             - "--pihole-port"
             - "80"
             - "--protocol"

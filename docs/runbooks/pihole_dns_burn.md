@@ -41,7 +41,7 @@ nobody notices.
 
    ```bash
    kubectl -n pihole get pods -o wide
-   kubectl -n pihole exec deploy/pihole -- pihole status
+   kubectl -n pihole exec deploy/pihole-general-battlestation -- pihole status
    ```
 
    Healthy: the `pihole` pod is `1/1 Running`, and FTL is listening on port 53.
@@ -49,7 +49,7 @@ nobody notices.
 3. Can Pi-hole reach its upstream (Cloudflare)?
 
    ```bash
-   kubectl -n pihole exec deploy/pihole -- dig +short +time=2 @1.1.1.1 example.com
+   kubectl -n pihole exec deploy/pihole-general-battlestation -- dig +short +time=2 @1.1.1.1 example.com
    ```
 
    Healthy: one or more addresses.
@@ -58,10 +58,10 @@ nobody notices.
 
 | Cause | How to confirm | Go to |
 | --- | --- | --- |
-| Pi-hole pod down or restarting | Check 2. Look at RESTARTS, and `kubectl -n pihole describe pod -l app=pihole` | [Restart Pi-hole](#restart-pi-hole) |
+| Pi-hole pod down or restarting | Check 2. Look at RESTARTS, and `kubectl -n pihole describe pod -l release=pihole-general-battlestation` | [Restart Pi-hole](#restart-pi-hole) |
 | Its node is down | `kubectl get nodes` | [Node down](#node-down) |
 | Upstream or internet down | Check 3 fails | [Upstream or internet down](#upstream-or-internet-down) |
-| LoadBalancer IP missing | `kubectl -n pihole get svc pihole-dns-udp` doesn't show `192.168.87.101` | [MetalLB](#metallb) |
+| LoadBalancer IP missing | `kubectl -n pihole get svc pihole-general-battlestation-dns-udp` doesn't show `192.168.87.101` | [MetalLB](#metallb) |
 | Probe broken, DNS fine | Check 1 works | [Probe broken](#probe-broken-dns-fine) |
 | A recent change | `git log --since=1.day -- apps/pihole infrastructure` in homelab-gitops | [Roll back](#roll-back) |
 
@@ -70,8 +70,8 @@ nobody notices.
 ### Restart Pi-hole
 
 ```bash
-kubectl -n pihole rollout restart deploy/pihole
-kubectl -n pihole rollout status deploy/pihole
+kubectl -n pihole rollout restart deploy/pihole-general-battlestation
+kubectl -n pihole rollout status deploy/pihole-general-battlestation
 ```
 
 Verify: check 1 answers, and `probe_success{target="pihole-dns"}` is back to 1 within a minute.
@@ -134,7 +134,8 @@ If the outage used a large part of the budget, follow the
 - Pi-hole dashboard: <http://grafana.mosher-labs.local/d/MIBVglomg/pi-hole-exporter>
 - Probe: `probe_success{target="pihole-dns"}` and `probe_duration_seconds{target="pihole-dns"}`
 - Error rate over the last hour: `1 - avg_over_time(probe_success{target="pihole-dns"}[1h])`
-- Logs: `kubectl -n pihole logs deploy/pihole --since=1h`, or `{namespace="pihole"}` in Grafana Explore (Loki)
+- Logs: `kubectl -n pihole logs deploy/pihole-general-battlestation --since=1h`, or `{namespace="pihole"}` in
+  Grafana Explore (Loki)
 
 ## After the alert
 

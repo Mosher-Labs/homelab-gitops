@@ -1,4 +1,4 @@
-# The house profile: ad blocking on, for the house networks.
+# The general profile: ad blocking on, for the house networks.
 
 resources:
   limits:

@@ -115,10 +115,12 @@ Each app directory contains:
   DNS LoadBalancer IP: `192.168.87.101`, Upstream DNS: Cloudflare (1.1.1.1, 1.0.0.1)
 
 - **Pi-hole instances:** four single-replica Pi-holes, two per node, each with its
-  own IP. House (ad blocking): `pihole` on battlestation (192.168.87.101) and
-  `pihole-house-elitedesk` (192.168.87.104). IoT VLAN (observe only, query log to
-  Loki): `pihole-iot-elitedesk` (.102) and `pihole-iot-battlestation` (.103).
-  Shared values in `apps/pihole/values/`. See `apps/pihole/INSTANCES.md`.
+  own IP. General (house networks, ad blocking): `pihole-general-battlestation`
+  (192.168.87.101, also `pihole.mosher-labs.local`) and `pihole-general-elitedesk`
+  (.104). IoT VLAN (observe only, query log to Loki): `pihole-iot-elitedesk` (.102)
+  and `pihole-iot-battlestation` (.103). Shared values in `apps/pihole/values/`;
+  the `pihole` app holds the shared secret, exporter and dashboards. See
+  `apps/pihole/INSTANCES.md`.
 
 - **Homebridge:** removed 2026-11-26. Home Assistant replaced it, and it had no
   plugins or Apple Home pairing left. Its last config is in

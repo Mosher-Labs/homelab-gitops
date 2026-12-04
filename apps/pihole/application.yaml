@@ -9,35 +9,12 @@ metadata:
 spec:
   project: default
   sources:
-    # Sealed secret manifest (deployed first via sync wave)
+    # Resources every Pi-hole instance shares: the admin password (sealed),
+    # the exporter and the dashboards. The instances themselves are the
+    # apps/pihole-general-* and apps/pihole-iot-* apps; see INSTANCES.md.
     - repoURL: https://github.com/Mosher-Labs/homelab-gitops.git
       targetRevision: main
       path: apps/pihole/manifests
-    # This repo again, so the chart can read the shared values files.
-    - repoURL: https://github.com/Mosher-Labs/homelab-gitops.git
-      targetRevision: main
-      ref: values
-    # The house Pi-hole on battlestation. The second house instance is
-    # apps/pihole-house-elitedesk; see INSTANCES.md.
-    - repoURL: https://mojo2600.github.io/pihole-kubernetes/
-      chart: pihole
-      targetRevision: 2.39.0
-      helm:
-        valueFiles:
-          - $values/apps/pihole/values/common.yaml
-          - $values/apps/pihole/values/house.yaml
-        valuesObject:
-          nodeSelector:
-            kubernetes.io/hostname: battlestation-ubuntu
-          serviceDns:
-            # Traefik ingress uses .100.
-            loadBalancerIP: "192.168.87.101"
-            annotations:
-              # TCP and UDP services share the IP.
-              metallb.universe.tf/allow-shared-ip: pihole-dns
-          ingress:
-            hosts:
-              - pihole.mosher-labs.local
 
   destination:
     server: https://kubernetes.default.svc
