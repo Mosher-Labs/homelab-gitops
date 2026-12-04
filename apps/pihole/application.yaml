@@ -13,102 +13,31 @@ spec:
     - repoURL: https://github.com/Mosher-Labs/homelab-gitops.git
       targetRevision: main
       path: apps/pihole/manifests
-    # Helm chart for PiHole
+    # This repo again, so the chart can read the shared values files.
+    - repoURL: https://github.com/Mosher-Labs/homelab-gitops.git
+      targetRevision: main
+      ref: values
+    # The house Pi-hole on battlestation. The second house instance is
+    # apps/pihole-house-elitedesk; see INSTANCES.md.
     - repoURL: https://mojo2600.github.io/pihole-kubernetes/
       chart: pihole
       targetRevision: 2.39.0
       helm:
+        valueFiles:
+          - $values/apps/pihole/values/common.yaml
+          - $values/apps/pihole/values/house.yaml
         valuesObject:
-          # DNS service exposed via LoadBalancer with dedicated IP from MetalLB
-          # Using .101 since Traefik ingress uses .100
+          nodeSelector:
+            kubernetes.io/hostname: battlestation-ubuntu
           serviceDns:
-            type: LoadBalancer
-            port: 53
+            # Traefik ingress uses .100.
             loadBalancerIP: "192.168.87.101"
             annotations:
-              # Allow TCP and UDP services to share the same IP
+              # TCP and UDP services share the IP.
               metallb.universe.tf/allow-shared-ip: pihole-dns
-          serviceWeb:
-            type: ClusterIP
-
-          # Web UI ingress for management
           ingress:
-            enabled: true
-            ingressClassName: traefik
             hosts:
               - pihole.mosher-labs.local
-            path: /
-            pathType: Prefix
-
-          # Admin password - from sealed secret
-          admin:
-            enabled: true
-            # checkov:skip=CKV_SECRET_6: A Secret key name, not a value
-            existingSecret: "pihole-password"
-            passwordKey: "password"
-
-          # Resource limits for homelab
-          resources:
-            limits:
-              cpu: 200m
-              memory: 256Mi
-            requests:
-              cpu: 100m
-              memory: 128Mi
-
-          # Single replica - Pi-hole v6 sessions don't work well with
-          # multiple replicas (salted password hashes per pod)
-          replicaCount: 1
-
-          # Persistence disabled - config managed via Helm values (GitOps)
-          # Query logs are ephemeral (acceptable trade-off)
-          persistentVolumeClaim:
-            enabled: false
-
-          # DNS settings
-          DNS1: "1.1.1.1"  # Cloudflare upstream
-          DNS2: "1.0.0.1"  # Cloudflare upstream
-
-          # Enable DNSSEC
-          DNSSEC: "true"
-
-          # Block analytics/tracking domains for Discr development
-          # This prevents home network traffic from skewing metrics
-          blacklist:
-            # Sentry error tracking
-            - o4510563703193600.ingest.us.sentry.io
-            # Cloudflare Web Analytics
-            - static.cloudflareinsights.com
-            - cloudflareinsights.com
-            # Segment analytics (used by various services)
-            - api.segment.io
-            - cdn.segment.com
-
-          # Timezone
-          timezone: "America/Denver"
-
-          # Monitoring - Prometheus metrics
-          # NOTE: Sidecar disabled due to circular dependency (can't pull
-          # image when PiHole/DNS is down). Using separate deployment instead.
-          monitoring:
-            # PodMonitor for separate deployment (not sidecar)
-            podMonitor:
-              enabled: false
-            # Disable sidecar (use separate deployment)
-            sidecar:
-              enabled: false
-              port: 9617
-              image:
-                repository: ekofr/pihole-exporter
-                tag: latest@sha256:bd849cd5e0f7f89bf38943d7988c5facfd603d9813c4c089fcff8ed121f718bb
-                pullPolicy: IfNotPresent
-              resources:
-                limits:
-                  cpu: 50m
-                  memory: 128Mi
-                requests:
-                  cpu: 25m
-                  memory: 64Mi
 
   destination:
     server: https://kubernetes.default.svc

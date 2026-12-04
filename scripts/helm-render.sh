@@ -36,7 +36,7 @@ chart_sources='(.spec.sources // [.spec.source]) | map(select(has("chart")))'
 
 # helm.* keys this script knows how to translate. Anything else fails the
 # render, so a new Argo CD option can't be silently ignored.
-supported_helm_keys=' releaseName values valuesObject parameters skipCrds
+supported_helm_keys=' releaseName valueFiles values valuesObject parameters skipCrds
   skipTests skipSchemaValidation namespace kubeVersion apiVersions '
 
 die() {
@@ -117,8 +117,20 @@ build_args() {
   helm_args=(--namespace "$app_ns" --version "$version")
   [[ $chart_ref == oci://* ]] || helm_args+=(--repo "$repo")
 
-  # Values, in Argo CD's precedence order: helm.values, then
-  # helm.valuesObject (which wins), then parameters as --set.
+  # Values, in Argo CD's precedence order: helm.valueFiles, then
+  # helm.values, then helm.valuesObject (which wins), then parameters as
+  # --set. A value file must come from this repo through a "ref: values"
+  # source ($values/<path>), which is read from the checkout.
+  local vf
+  while read -r vf; do
+    [[ -n $vf ]] || continue
+    [[ $vf == \$values/* ]] ||
+      die "$file: valueFiles entry $vf must start with \$values/"
+    [[ $(yq '(.spec.sources // []) | map(select(.ref == "values")) | length' "$file") -eq 1 ]] ||
+      die "$file: valueFiles needs one source with ref: values"
+    [[ -f $repo_root/${vf#\$values/} ]] || die "$file: $vf not found"
+    helm_args+=(--values "$repo_root/${vf#\$values/}")
+  done < <(yq "$q | .helm.valueFiles // [] | .[]" "$file")
   if [[ $(yq "$q | .helm | has(\"values\")" "$file") == true ]]; then
     yq "$q | .helm.values" "$file" >"$work/$app_name-values.yaml"
     helm_args+=(--values "$work/$app_name-values.yaml")

@@ -1,0 +1,50 @@
+# Values every Pi-hole instance shares. Each instance's application.yaml
+# adds its profile (house.yaml or iot.yaml) and what's unique to it: node,
+# MetalLB IP and web UI host. See ../INSTANCES.md.
+
+serviceDns:
+  type: LoadBalancer
+  port: 53
+  # Local keeps the client's real IP in the query log. MetalLB also announces
+  # the IP only from the node running the pod, so each instance's IP lives
+  # and dies with its node, and clients fail over to the other server.
+  externalTrafficPolicy: Local
+
+serviceWeb:
+  type: ClusterIP
+
+# The UniFi gateway does DHCP.
+serviceDhcp:
+  enabled: false
+
+ingress:
+  enabled: true
+  ingressClassName: traefik
+  path: /
+  pathType: Prefix
+
+admin:
+  enabled: true
+  # One admin password for every instance, from the sealed secret in
+  # manifests/.
+  # checkov:skip=CKV_SECRET_6: A Secret key name, not a value
+  existingSecret: "pihole-password"
+  passwordKey: "password"
+
+# One replica per instance. Pi-hole v6 keeps sessions and stats per pod, so
+# redundancy comes from a second instance on the other node, not replicas.
+replicaCount: 1
+
+DNS1: "1.1.1.1"  # Cloudflare upstream
+DNS2: "1.0.0.1"
+DNSSEC: "true"
+
+timezone: "America/Denver"
+
+# The exporter runs as its own Deployment (manifests/), not a sidecar: a
+# sidecar can't pull its image when Pi-hole, the DNS it needs, is down.
+monitoring:
+  podMonitor:
+    enabled: false
+  sidecar:
+    enabled: false

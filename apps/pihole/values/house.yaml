@@ -1,0 +1,26 @@
+# The house profile: ad blocking on, for the house networks.
+
+resources:
+  limits:
+    cpu: 200m
+    memory: 256Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# No volume: config comes from these values, and the query log restarting
+# with the pod is an accepted trade-off.
+persistentVolumeClaim:
+  enabled: false
+
+# Block analytics/tracking domains for Discr development, so home network
+# traffic doesn't skew its metrics.
+blacklist:
+  # Sentry error tracking
+  - o4510563703193600.ingest.us.sentry.io
+  # Cloudflare Web Analytics
+  - static.cloudflareinsights.com
+  - cloudflareinsights.com
+  # Segment analytics (used by various services)
+  - api.segment.io
+  - cdn.segment.com

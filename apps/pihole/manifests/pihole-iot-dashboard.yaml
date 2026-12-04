@@ -1,6 +1,6 @@
 ---
-# Grafana dashboard for the IoT Pi-hole query log (apps/pihole-iot).
-# Lives in this app because both IoT instances are separate Argo apps.
+# Grafana dashboard for the IoT Pi-hole query log (apps/pihole-iot-*).
+# Lives here, in the house app, because each IoT instance is its own Argo app.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -54,7 +54,7 @@ data:
           },
           "options": {
             "mode": "markdown",
-            "content": "Every DNS query from the IoT network, from the query log of both IoT Pi-hole instances (`apps/pihole-iot`). Loki keeps 7 days; each Pi-hole keeps 91 days in its own query log UI. In-cluster probe traffic (10.42.x) is left out. Filter one device with the client box above."
+            "content": "Every DNS query from the IoT network, from the query log of both IoT Pi-hole instances (`apps/pihole-iot-*`). Loki keeps 7 days; each Pi-hole keeps 91 days in its own query log UI. In-cluster probe traffic (10.42.x) is left out. Filter one device with the client box above."
           }
         },
         {

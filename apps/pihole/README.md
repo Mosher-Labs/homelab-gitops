@@ -4,6 +4,10 @@ Network-wide ad blocking and DNS server for the homelab.
 
 ## Overview
 
+This app is the house Pi-hole on battlestation (192.168.87.101). Three more
+instances share its config: a second house Pi-hole and two IoT ones. See
+[INSTANCES.md](INSTANCES.md) for the design and the architecture diagram.
+
 PiHole provides DNS-based ad blocking and local DNS resolution for all devices
 on the network. Deployed via the mojo2600/pihole-kubernetes Helm chart.
 

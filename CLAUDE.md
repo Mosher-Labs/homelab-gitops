@@ -114,11 +114,11 @@ Each app directory contains:
 - **PiHole** (v2.34.0): DNS/ad-blocking - Web UI: `http://pihole.mosher-labs.local`,
   DNS LoadBalancer IP: `192.168.87.101`, Upstream DNS: Cloudflare (1.1.1.1, 1.0.0.1)
 
-- **IoT Pi-hole** (`apps/pihole-iot`): DNS for the IoT VLAN, observe only for now.
-  An ApplicationSet makes two single-replica instances, one pinned to each node:
-  `pihole-iot-elitedesk` (192.168.87.102) and `pihole-iot-battlestation`
-  (192.168.87.103). Not replicas: each keeps its own query log and stats. Query
-  log goes to Loki; Grafana dashboard "IoT DNS (Pi-hole)". See its README.
+- **Pi-hole instances:** four single-replica Pi-holes, two per node, each with its
+  own IP. House (ad blocking): `pihole` on battlestation (192.168.87.101) and
+  `pihole-house-elitedesk` (192.168.87.104). IoT VLAN (observe only, query log to
+  Loki): `pihole-iot-elitedesk` (.102) and `pihole-iot-battlestation` (.103).
+  Shared values in `apps/pihole/values/`. See `apps/pihole/INSTANCES.md`.
 
 - **Homebridge:** removed 2026-11-26. Home Assistant replaced it, and it had no
   plugins or Apple Home pairing left. Its last config is in

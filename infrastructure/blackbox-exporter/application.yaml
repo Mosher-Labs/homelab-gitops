@@ -89,8 +89,11 @@ spec:
             - name: pihole-web
               url: http://pihole-web.pihole.svc.cluster.local/admin/
               module: http_2xx
-            # The two IoT Pi-hole instances (apps/pihole-iot). Not part of
-            # the house Pi-hole SLO, which only reads target="pihole-dns".
+            # The other Pi-hole instances (apps/pihole/INSTANCES.md). Not
+            # part of the Pi-hole SLO, which only reads target="pihole-dns".
+            - name: pihole-house-elitedesk-dns
+              url: pihole-house-elitedesk-dns-udp.pihole.svc.cluster.local:53
+              module: dns_example_com
             - name: pihole-iot-elitedesk-dns
               url: pihole-iot-elitedesk-dns-udp.pihole.svc.cluster.local:53
               module: dns_example_com

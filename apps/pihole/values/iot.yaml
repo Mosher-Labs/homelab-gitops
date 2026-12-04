@@ -1,37 +1,5 @@
-# Shared values for both IoT Pi-hole instances. application.yaml adds the
-# per-instance values: node, MetalLB IP and ingress host.
-#
-# Phase 1 is observe only: blocking is off, so every query is answered and
-# logged. See README.md for the phases.
-
-serviceDns:
-  type: LoadBalancer
-  port: 53
-  # Local keeps the client's real IP, so the query log shows which IoT device
-  # asked. MetalLB also announces the IP only from the node running the pod,
-  # so each instance's IP lives and dies with its node.
-  externalTrafficPolicy: Local
-
-serviceWeb:
-  type: ClusterIP
-
-# The UniFi gateway does DHCP.
-serviceDhcp:
-  enabled: false
-
-ingress:
-  enabled: true
-  ingressClassName: traefik
-  path: /
-  pathType: Prefix
-
-admin:
-  enabled: true
-  # The same admin password as the house Pi-hole, from the existing secret in
-  # this namespace.
-  # checkov:skip=CKV_SECRET_6: A Secret key name, not a value
-  existingSecret: "pihole-password"
-  passwordKey: "password"
+# The IoT profile, for the IoT VLAN. Phase 1 is observe only: blocking is
+# off, so every query is answered and logged. See ../INSTANCES.md.
 
 resources:
   limits:
@@ -41,23 +9,14 @@ resources:
     cpu: 50m
     memory: 128Mi
 
-# One replica per instance. Two instances on two nodes replace replicas,
-# which don't work with Pi-hole v6 (sessions and stats are per pod).
-replicaCount: 1
-strategyType: Recreate
-
 # Keep the query database across restarts, so the baseline covers weeks.
 # local-path binds the volume to the node the instance is pinned to.
 persistentVolumeClaim:
   enabled: true
   storageClass: local-path
   size: 2Gi
-
-DNS1: "1.1.1.1"
-DNS2: "1.0.0.1"
-DNSSEC: "true"
-
-timezone: "America/Denver"
+# The volume is ReadWriteOnce, so the old pod stops before the new one starts.
+strategyType: Recreate
 
 ftl:
   # Phase 1: answer everything, block nothing, log everything.
@@ -98,9 +57,3 @@ extraContainers:
       - name: pihole-logs
         mountPath: /var/log/pihole
         readOnly: true
-
-monitoring:
-  podMonitor:
-    enabled: false
-  sidecar:
-    enabled: false

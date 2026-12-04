@@ -1,0 +1,43 @@
+---
+# Second house Pi-hole, on hp-elitedesk.
+# One of the Pi-hole instances; see apps/pihole/INSTANCES.md. Shared values
+# are in apps/pihole/values/. This file only adds the node, IP and host.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pihole-house-elitedesk
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Mosher-Labs/homelab-gitops.git
+      targetRevision: main
+      ref: values
+    - repoURL: https://mojo2600.github.io/pihole-kubernetes/
+      chart: pihole
+      targetRevision: 2.39.0
+      helm:
+        valueFiles:
+          - $values/apps/pihole/values/common.yaml
+          - $values/apps/pihole/values/house.yaml
+        valuesObject:
+          nodeSelector:
+            kubernetes.io/hostname: hp-elitedesk
+          serviceDns:
+            loadBalancerIP: "192.168.87.104"
+            annotations:
+              # TCP and UDP services share the IP.
+              metallb.universe.tf/allow-shared-ip: pihole-house-elitedesk-dns
+          ingress:
+            hosts:
+              - pihole-house-elitedesk.mosher-labs.local
+  # The pihole namespace, to share the admin password secret.
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pihole
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
