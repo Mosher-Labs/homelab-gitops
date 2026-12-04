@@ -1,5 +1,6 @@
 ---
-# General (house networks) Pi-hole, on battlestation. Was the pihole app's chart until the rename.
+# General (house networks) Pi-hole, on battlestation. Until the rename this
+# was the chart in the pihole app.
 # One of the Pi-hole instances; see apps/pihole/INSTANCES.md. Shared values
 # are in apps/pihole/values/. This file only adds the node, IP and host.
 apiVersion: argoproj.io/v1alpha1
