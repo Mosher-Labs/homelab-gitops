@@ -154,13 +154,9 @@ Each app directory contains:
   for the Tunnel/Access setup and troubleshooting.
 
 - **LiftTrace** (`bjw-s-labs/app-template` chart v5.2.1 /
-  `ghcr.io/benniemosher/lifttrace:mosher-labs-08b2039`): Self-hosted weight
-  training tracker, SQLite-backed, no telemetry. TEMPORARY custom image —
-  upstream dev (1.4.0-dev04) plus our cardio public API and MCP tools, not
-  merged upstream yet ([TraceApps/lifttrace#135](https://github.com/TraceApps/lifttrace/pull/135)).
-  Source: `benniemosher/lifttrace`, branch `feat/cardio-public-api`, public
-  GHCR package under the same account. Revert to `ghcr.io/traceapps/lifttrace`
-  once #135 lands in an upstream release. Same lockdown pattern as CouchDB -
+  `ghcr.io/traceapps/lifttrace:dev`, pinned by digest): Self-hosted weight
+  training tracker, SQLite-backed, no telemetry. Upstream's dev build, which
+  includes our cardio API (#135) and Prometheus metrics (#137). Same lockdown pattern as CouchDB -
   `cloudflared` sidecar, no Service/Ingress, Cloudflare Access gates the
   tunnel hostname `lifttrace.benniemosher.dev` (with a path-scoped bypass
   for `/api/mcp` so Claude's connector can reach it — Access still gates
