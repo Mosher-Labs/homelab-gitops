@@ -4,7 +4,7 @@ terraform {
   required_providers {
     grafana = {
       source  = "grafana/grafana"
-      version = "4.55.0"
+      version = "5.2.0"
     }
     healthchecksio = {
       source  = "kristofferahl/healthchecksio"
