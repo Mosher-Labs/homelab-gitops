@@ -31,17 +31,13 @@ spec:
               containers:
                 app:
                   image:
-                    # TEMPORARY: our own build, not upstream. Built by the
-                    # fork-only "Mosher-Labs image" workflow from
-                    # benniemosher/lifttrace's dev branch, which is
-                    # TraceApps/lifttrace's dev plus our changes not merged
-                    # upstream yet. Today that's Prometheus metrics
-                    # (TraceApps/lifttrace#137, issue #136); the cardio API
-                    # (#135) is already upstream. Renovate bumps the digest
-                    # when the fork's dev rebuilds. Revert to
-                    # ghcr.io/traceapps/lifttrace once #137 is in a release.
-                    repository: ghcr.io/benniemosher/lifttrace
-                    tag: dev@sha256:0d102365a811b2bdb9dca7d8928d3687f5bdb295cee3716794f3511e856b23c6
+                    # Upstream's dev build (TraceApps/lifttrace, dev branch),
+                    # pinned by digest. It includes our Prometheus metrics
+                    # (#137, merged upstream as cbeb3b5). Upstream publishes
+                    # only :dev and :latest images, no per-release tags.
+                    # Renovate bumps the digest when upstream's dev rebuilds.
+                    repository: ghcr.io/traceapps/lifttrace
+                    tag: dev@sha256:3ce244482a5c5569c158b710f1492f98d959982996a90868ebfd82d6fcc935b9
                     # Required for :latest to actually mean latest — a
                     # rollout restart previously reused an already-
                     # cached local image instead of re-pulling, so a
