@@ -27,7 +27,7 @@ kube_version=${KUBE_VERSION:-1.33.5}
 # JSON schemas for custom resources, pinned to a commit of the datreeio
 # CRDs catalog. Renovate moves the SHA to the branch's latest commit.
 # renovate: datasource=git-refs depName=https://github.com/datreeio/CRDs-catalog branch=main
-crds_catalog=https://raw.githubusercontent.com/datreeio/CRDs-catalog/1c380e6a4f0dd97e0779116a913f07a07f369e24
+crds_catalog=https://raw.githubusercontent.com/datreeio/CRDs-catalog/3b743852b824013b4c6f16fbe7668882adb3e9af
 
 # Every chart source in the Application, single- or multi-source. A
 # multi-source app here is one Helm chart plus a plain path of manifests
