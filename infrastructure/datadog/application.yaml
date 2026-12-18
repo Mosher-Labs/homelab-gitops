@@ -21,7 +21,7 @@ spec:
 
     - repoURL: https://helm.datadoghq.com
       chart: datadog
-      targetRevision: 3.285.0
+      targetRevision: 3.285.1
       helm:
         valuesObject:
           clusterAgent:
