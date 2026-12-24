@@ -10,6 +10,8 @@ metadata:
   annotations:
     # yamllint disable-line rule:line-length
     checkov.io/skip1: CKV_K8S_35=The API key comes from a sealed secret; an env var keeps the script simple
+    # yamllint disable-line rule:line-length
+    checkov.io/skip2: CKV_K8S_40=Runs as uid 1000, benniemosher on battlestation, who owns /data/backups
 spec:
   # The gateway's automatic backup runs at 03:30; copy after it.
   schedule: "15 6 * * *"

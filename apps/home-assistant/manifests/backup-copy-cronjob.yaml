@@ -11,6 +11,8 @@ metadata:
   annotations:
     # yamllint disable-line rule:line-length
     checkov.io/skip1: CKV_K8S_35=The token comes from a sealed secret; an env var keeps the script simple
+    # yamllint disable-line rule:line-length
+    checkov.io/skip2: CKV_K8S_40=Runs as uid 1000, benniemosher on battlestation, who owns /data/backups
 spec:
   # Home Assistant's automatic backup runs around 04:45; copy after it.
   schedule: "30 6 * * *"
