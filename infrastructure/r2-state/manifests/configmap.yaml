@@ -1,0 +1,131 @@
+---
+# The free-tier check run by cronjob.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: r2-usage
+  namespace: r2-usage
+data:
+  r2_usage.py: |
+    """Fail when R2 usage this month nears the free tier.
+
+    Reads month-to-date R2 usage for the account from Cloudflare's GraphQL
+    Analytics API and compares it with the free tier: 10 GB-month of Standard
+    storage, 1 million Class A and 10 million Class B operations. It exits 1
+    when any of them passes WARN_FRACTION of its limit, or when the API call
+    fails, so either shows up as a failed Job and raises the "Job failed" alert.
+
+    Storage uses the largest size seen this month, which is at least the
+    GB-month average Cloudflare bills on. An operation this script doesn't
+    know counts as Class A, the more expensive class.
+    """
+    import datetime
+    import json
+    import os
+    import sys
+    import urllib.request
+
+    API = 'https://api.cloudflare.com/client/v4/graphql'
+
+    # https://developers.cloudflare.com/r2/pricing/#class-a-operations
+    CLASS_B = {
+        'HeadBucket', 'HeadObject', 'GetObject', 'UsageSummary',
+        'GetBucketEncryption', 'GetBucketLocation', 'GetBucketCors',
+        'GetBucketLifecycleConfiguration',
+    }
+    FREE = {'DeleteObject', 'DeleteBucket', 'AbortMultipartUpload'}
+
+    QUERY = """
+    query ($account: string!, $start: Time!, $end: Time!) {
+      viewer {
+        accounts(filter: {accountTag: $account}) {
+          operations: r2OperationsAdaptiveGroups(
+            limit: 10000
+            filter: {datetime_geq: $start, datetime_lt: $end}
+          ) {
+            sum { requests }
+            dimensions { actionType }
+          }
+          storage: r2StorageAdaptiveGroups(
+            limit: 10000
+            filter: {datetime_geq: $start, datetime_lt: $end}
+          ) {
+            max { payloadSize metadataSize }
+            dimensions { bucketName }
+          }
+        }
+      }
+    }
+    """
+
+
+    def fetch(account, token, now):
+        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        body = json.dumps({'query': QUERY, 'variables': {
+            'account': account,
+            'start': start.strftime('%Y-%m-%dT%H:%M:%SZ'),
+            'end': now.strftime('%Y-%m-%dT%H:%M:%SZ'),
+        }}).encode()
+        req = urllib.request.Request(API, data=body, headers={
+            'Authorization': f'Bearer {token}',
+            'Content-Type': 'application/json',
+        })
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            data = json.load(resp)
+        if data.get('errors'):
+            sys.exit(f'GraphQL errors: {data["errors"]}')
+        accounts = data['data']['viewer']['accounts']
+        if not accounts:
+            sys.exit('The token cannot read this account.')
+        return accounts[0]
+
+
+    def usage(account_data):
+        class_a = class_b = 0
+        for group in account_data['operations']:
+            action = group['dimensions']['actionType']
+            count = group['sum']['requests']
+            if action in FREE:
+                continue
+            if action in CLASS_B:
+                class_b += count
+            else:
+                class_a += count
+        # The largest size each bucket reached this month.
+        sizes = {}
+        for group in account_data['storage']:
+            size = group['max']['payloadSize'] + group['max']['metadataSize']
+            bucket = group['dimensions']['bucketName']
+            sizes[bucket] = max(sizes.get(bucket, 0), size)
+        return {
+            'storage_gb': sum(sizes.values()) / 1e9,
+            'class_a': class_a,
+            'class_b': class_b,
+        }
+
+
+    def main():
+        fraction = float(os.environ.get('WARN_FRACTION', '0.8'))
+        limits = {
+            'storage_gb': float(os.environ.get('FREE_STORAGE_GB', '10')),
+            'class_a': float(os.environ.get('FREE_CLASS_A', '1000000')),
+            'class_b': float(os.environ.get('FREE_CLASS_B', '10000000')),
+        }
+        now = datetime.datetime.now(datetime.timezone.utc)
+        account_data = fetch(
+            os.environ['CF_ACCOUNT_ID'], os.environ['CF_API_TOKEN'], now)
+        used = usage(account_data)
+        over = []
+        for name, limit in limits.items():
+            share = used[name] / limit
+            print(f'{name}: {used[name]:,.4g} of {limit:,.0f} ({share:.2%})')
+            if share >= fraction:
+                over.append(name)
+        if over:
+            names = ', '.join(over)
+            sys.exit(f'Past {fraction:.0%} of the R2 free tier: {names}')
+        print('Within the free tier.')
+
+
+    if __name__ == '__main__':
+        main()

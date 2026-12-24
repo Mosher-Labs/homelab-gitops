@@ -1,0 +1,73 @@
+---
+# Checks once a day that R2 usage is inside the free tier. The job fails at
+# 80% of any limit, or when it can't read the usage, and the failed Job raises
+# the "Job failed" alert. Finished Jobs are deleted after a day, so a failure
+# alerts until the next day's run, which fails again if usage is still high.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: r2-usage
+  namespace: r2-usage
+  annotations:
+    # yamllint disable-line rule:line-length
+    checkov.io/skip1: CKV_K8S_35=The token comes from a sealed secret; an env var keeps the script simple
+spec:
+  schedule: "0 7 * * *"
+  timeZone: America/Denver
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 86400
+      # A pod that never starts (say, the Secret is missing) fails the Job too.
+      activeDeadlineSeconds: 600
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: check
+              image: docker.io/library/python:3.14.5-alpine3.22@sha256:6b91e66ab2a880ce9ca5a1b91c70f45963ff71ff68268df056336e1a657d5efd
+              imagePullPolicy: IfNotPresent
+              command: ["python", "/script/r2_usage.py"]
+              env:
+                - name: CF_ACCOUNT_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-usage
+                      key: account-id
+                - name: CF_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-usage
+                      key: api-token
+                - name: WARN_FRACTION
+                  value: "0.8"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  cpu: 200m
+                  memory: 128Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /script
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: r2-usage

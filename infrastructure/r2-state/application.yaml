@@ -1,0 +1,32 @@
+---
+# ArgoCD Application for the daily R2 free-tier check (manifests/).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: r2-usage
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Mosher-Labs/homelab-gitops.git
+    targetRevision: main
+    path: infrastructure/r2-state/manifests
+
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: r2-usage
+
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
