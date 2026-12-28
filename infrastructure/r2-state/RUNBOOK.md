@@ -18,20 +18,21 @@ other stacks.
 
 ## Credentials
 
-Three Cloudflare tokens, each with only what it needs. Keep them in one
-1Password item, `Cloudflare R2 State (Mosher Labs)` in the Mosher Home vault,
-with an `account-id` field and the fields below.
+Three Cloudflare tokens, each with only what it needs, each in its own
+1Password item in the Mosher Home vault.
 
-1. **Terraform** (`terraform-api-token`): My Profile > API Tokens > Create
-   Token, custom, with **Account: Workers R2 Storage: Edit** on your account.
-   This stack uses it to create the bucket.
-1. **Free-tier check** (`analytics-api-token`): a second custom token with
-   only **Account: Account Analytics: Read**. The daily check uses it.
-1. **State access** (`access-key-id`, `secret-access-key`): R2 > Manage API
-   tokens > Create API token, with **Object Read & Write**, applied to the
-   `mosher-labs-terraform-state` bucket only. Create it after the bucket
-   exists. Stacks that keep state in the bucket use these as their S3
-   credentials.
+1. **Terraform**, item `homelab-gitops r2-state terraform`, fields
+   `credential` and `account-id`: My Profile > API Tokens > Create Token,
+   custom, with **Account: Workers R2 Storage: Edit** on your account. This
+   stack uses it to create the bucket.
+1. **Free-tier check**, item `homelab-gitops r2-usage check`, field
+   `credential`: a second custom token with only **Account: Account
+   Analytics: Read**. The daily check uses it.
+1. **State access**, item `homelab-unifi terraform state`, fields
+   `access-key-id` and `secret-access-key`: R2 > Manage API tokens > Create
+   API token, with **Object Read & Write**, applied to the
+   `mosher-labs-terraform-state` bucket only. Stacks that keep state in the
+   bucket use these as their S3 credentials.
 
 If R2 isn't enabled on the account yet, the dashboard asks you to enable it
 the first time you open R2. The free tier needs no paid plan, but Cloudflare
@@ -41,8 +42,9 @@ may ask for a payment method.
 
 ```bash
 cd ~/Code/mosher-labs/homelab-gitops/infrastructure/r2-state
-export TF_VAR_cloudflare_api_token="$(op read 'op://Mosher Home/Cloudflare R2 State (Mosher Labs)/terraform-api-token')"
-export TF_VAR_cloudflare_account_id="$(op read 'op://Mosher Home/Cloudflare R2 State (Mosher Labs)/account-id')"
+I='op://Mosher Home/homelab-gitops r2-state terraform'
+export TF_VAR_cloudflare_api_token="$(op read "$I/credential")"
+export TF_VAR_cloudflare_account_id="$(op read "$I/account-id")"
 terraform init
 terraform plan
 terraform apply
@@ -68,23 +70,28 @@ kubectl -n r2-usage logs job/r2-usage-manual
 The check covers the whole account, not only this bucket, so anything else
 that starts using R2 counts too.
 
-### Seal the token
+### Rotate the token
 
-Before merging, seal the account ID and the analytics token. On
-battlestation:
+To rotate the analytics token, seal the account ID and the new token again.
+On battlestation, from the repo root:
 
 ```bash
-cd ~/Code/mosher-labs/homelab-gitops
-kubectl create secret generic r2-usage --namespace r2-usage \
-  --from-literal=account-id="$(op read 'op://Mosher Home/Cloudflare R2 State (Mosher Labs)/account-id')" \
-  --from-literal=api-token="$(op read 'op://Mosher Home/Cloudflare R2 State (Mosher Labs)/analytics-api-token')" \
+V='op://Mosher Home'
+A="$(op read "$V/homelab-gitops r2-state terraform/account-id")"
+T="$(op read "$V/homelab-gitops r2-usage check/credential")"
+kubectl create secret generic r2-usage -n r2-usage \
+  --from-file=account-id=<(printf %s "$A") \
+  --from-file=api-token=<(printf %s "$T") \
   --dry-run=client -o yaml |
   kubeseal --controller-namespace kube-system \
     --controller-name sealed-secrets-controller --format yaml \
     > infrastructure/r2-state/manifests/sealed-secret.yaml
+unset A T
 ```
 
-Commit the file to the PR.
+`--from-file` with `<(...)` keeps the values out of the process list.
+
+Commit the file in a PR.
 
 ## Using the bucket from a stack
 
@@ -109,9 +116,12 @@ The endpoint holds the account ID, so it comes from the environment instead
 of the file:
 
 ```bash
-export AWS_ENDPOINT_URL_S3="https://$(op read 'op://Mosher Home/Cloudflare R2 State (Mosher Labs)/account-id').r2.cloudflarestorage.com"
-export AWS_ACCESS_KEY_ID="$(op read 'op://Mosher Home/Cloudflare R2 State (Mosher Labs)/access-key-id')"
-export AWS_SECRET_ACCESS_KEY="$(op read 'op://Mosher Home/Cloudflare R2 State (Mosher Labs)/secret-access-key')"
+V='op://Mosher Home'
+A="$(op read "$V/homelab-gitops r2-state terraform/account-id")"
+export AWS_ENDPOINT_URL_S3="https://$A.r2.cloudflarestorage.com"
+S="$V/homelab-unifi terraform state"
+export AWS_ACCESS_KEY_ID="$(op read "$S/access-key-id")"
+export AWS_SECRET_ACCESS_KEY="$(op read "$S/secret-access-key")"
 ```
 
 R2 doesn't keep object versions. To keep a copy of a stack's state, run
