@@ -93,9 +93,9 @@ spec:
                     # yamllint disable-line rule:line-length
                     # renovate: datasource=github-tags depName=romedtino/simple-wyze-vac
                     - name: SIMPLE_WYZE_VAC_VERSION
-                      value: "1.9.6"
+                      value: "v2.0.0"
                     - name: SIMPLE_WYZE_VAC_COMMIT
-                      value: "42646d937f9e5016303d38f07a8b0dad61f1746a"
+                      value: "21ccaa09b7e9fac99b96654feb8fba361c1e5ef6"
                   command:
                     - sh
                     - -c
