@@ -213,6 +213,12 @@ data:
           "description": "benniemosher/lifttrace is a fork of TraceApps/lifttrace, whose dev branch we deploy. Updates there are validated in a fork PR and then offered upstream as a PR against TraceApps' dev, so nothing merges on its own. Must come after the automerge rule above to override it",
           "matchRepositories": ["benniemosher/lifttrace"],
           "automerge": false
+        },
+        {
+          "description": "We deploy only the LiftTrace server image and never build its Android or Wear OS apps, so Gradle updates on the fork are noise we can't test (29 open PRs on 2026-12-09). npm, Docker and GitHub Actions updates still open",
+          "matchRepositories": ["benniemosher/lifttrace"],
+          "matchManagers": ["gradle", "gradle-wrapper"],
+          "enabled": false
         }
       ],
       "customManagers": [
