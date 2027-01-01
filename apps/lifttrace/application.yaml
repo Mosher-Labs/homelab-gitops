@@ -37,7 +37,7 @@ spec:
                     # only :dev and :latest images, no per-release tags.
                     # Renovate bumps the digest when upstream's dev rebuilds.
                     repository: ghcr.io/traceapps/lifttrace
-                    tag: dev@sha256:18a5f6d22829102e37adda56f1de83e51868d68f77c7bff5c8fe07357b0ea774
+                    tag: dev@sha256:287d99bd29d2866d6b552b881f4094e0741626964b79e56dd53c22262dce3c46
                     # Required for :latest to actually mean latest — a
                     # rollout restart previously reused an already-
                     # cached local image instead of re-pulling, so a
